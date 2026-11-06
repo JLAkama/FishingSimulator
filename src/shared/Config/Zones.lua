@@ -1,35 +1,40 @@
--- Zones de pêche / îles
+-- Zones de pêche / îles (disposition inspirée de la "World Map")
+--   Nord = -Z, Est = +X
+--   Île Volcanique (NO)      Île Enneigée (NE)
+--   Île de la Jungle (O)  Île Principale  Île Désertique (E)
+--   Île des Abysses (SO)     Île Gobelin / Pirate (SE)
 -- Level        : niveau requis pour pêcher dans la zone et y voyager
 -- Difficulty   : difficulté du mini-jeu de pêche
 -- BossMult     : multiplicateur de difficulté du boss (vie, dégâts, récompenses)
 -- ValueBase / XpBase : gold / XP de base d'un poisson commun de la zone
 local Zones = {}
 
-local RING = 760 -- distance des îles thématiques par rapport au centre
+local RING = 1800 -- distance des îles thématiques par rapport au centre
 
+-- angle en degrés : 0 = Est, 90 = Sud, 180 = Ouest, 270 = Nord
 local function ring(angleDeg)
 	local a = math.rad(angleDeg)
 	return Vector3.new(math.cos(a) * RING, 0, math.sin(a) * RING)
 end
 
-Zones.Order = { "Central", "Ocean", "Forest", "Desert", "Snow", "Volcano", "Flame", "Mystic" }
+Zones.Order = { "Central", "Ocean", "Jungle", "Desert", "Pirate", "Snow", "Volcano", "Abyss" }
 
 Zones.List = {
 	Central = {
-		Name = "Île Centrale",
+		Name = "Île Principale",
 		Level = 1,
 		Difficulty = 1.0,
 		ValueBase = 5,
 		XpBase = 8,
 		Center = Vector3.new(0, 0, 0),
-		IslandRadius = 200,
-		FishRadius = 330,
+		IslandRadius = 460,
+		FishRadius = 780,
 		Color = Color3.fromRGB(110, 210, 120),
 		Theme = {
 			Ground = Enum.Material.Grass,
 			Hill = Enum.Material.Grass,
 			Beach = Enum.Material.Sand,
-			Props = { palm = 18, tree = 10, rock = 8 },
+			Cliff = Enum.Material.Rock,
 		},
 	},
 	Ocean = {
@@ -39,115 +44,114 @@ Zones.List = {
 		ValueBase = 9,
 		XpBase = 11,
 		Color = Color3.fromRGB(60, 140, 230),
-		-- pas d'île : c'est la zone par défaut en pleine mer
+		-- pas d'île : zone par défaut en pleine mer
 	},
-	Forest = {
-		Name = "Île Forêt",
+	Jungle = {
+		Name = "Île de la Jungle",
 		Level = 5,
 		Difficulty = 1.5,
 		BossMult = 1,
 		ValueBase = 15,
 		XpBase = 16,
-		Center = ring(0),
-		IslandRadius = 95,
-		FishRadius = 260,
-		Color = Color3.fromRGB(40, 160, 60),
+		Center = ring(180),
+		IslandRadius = 300,
+		FishRadius = 560,
+		Color = Color3.fromRGB(60, 190, 70),
 		Theme = {
 			Ground = Enum.Material.LeafyGrass,
 			Hill = Enum.Material.Grass,
 			Beach = Enum.Material.Ground,
-			Props = { tree = 30, bush = 14, rock = 6 },
+			Cliff = Enum.Material.Slate,
 		},
 	},
 	Desert = {
-		Name = "Île Désert",
+		Name = "Île Désertique",
 		Level = 15,
 		Difficulty = 2.2,
 		BossMult = 5,
 		ValueBase = 35,
 		XpBase = 32,
-		Center = ring(60),
-		IslandRadius = 95,
-		FishRadius = 260,
-		Color = Color3.fromRGB(230, 200, 110),
+		Center = ring(0),
+		IslandRadius = 300,
+		FishRadius = 560,
+		Color = Color3.fromRGB(235, 200, 110),
 		Theme = {
 			Ground = Enum.Material.Sand,
-			Hill = Enum.Material.Sandstone,
+			Hill = Enum.Material.Sand,
 			Beach = Enum.Material.Sand,
-			Props = { cactus = 18, rock = 10, ruin = 4 },
+			Cliff = Enum.Material.Sandstone,
 		},
 	},
-	Snow = {
-		Name = "Île Neigeuse",
+	Pirate = {
+		Name = "Île Gobelin / Pirate",
 		Level = 30,
 		Difficulty = 3.2,
 		BossMult = 20,
 		ValueBase = 80,
 		XpBase = 65,
-		Center = ring(120),
-		IslandRadius = 95,
-		FishRadius = 260,
-		Color = Color3.fromRGB(200, 235, 255),
+		Center = ring(60),
+		IslandRadius = 290,
+		FishRadius = 560,
+		Color = Color3.fromRGB(170, 140, 90),
 		Theme = {
-			Ground = Enum.Material.Snow,
-			Hill = Enum.Material.Glacier,
-			Beach = Enum.Material.Ice,
-			Props = { pine = 24, iceSpike = 10, rock = 6 },
+			Ground = Enum.Material.Grass,
+			Hill = Enum.Material.Ground,
+			Beach = Enum.Material.Sand,
+			Cliff = Enum.Material.Rock,
 		},
 	},
-	Volcano = {
-		Name = "Île Volcanique",
+	Snow = {
+		Name = "Île Enneigée",
 		Level = 50,
 		Difficulty = 4.5,
 		BossMult = 80,
 		ValueBase = 180,
 		XpBase = 130,
-		Center = ring(180),
-		IslandRadius = 100,
-		FishRadius = 260,
-		Volcano = true,
-		Color = Color3.fromRGB(150, 60, 40),
+		Center = ring(300),
+		IslandRadius = 300,
+		FishRadius = 560,
+		Color = Color3.fromRGB(200, 235, 255),
 		Theme = {
-			Ground = Enum.Material.Basalt,
-			Hill = Enum.Material.Rock,
-			Beach = Enum.Material.Slate,
-			Props = { lavaRock = 16, deadTree = 10 },
+			Ground = Enum.Material.Snow,
+			Hill = Enum.Material.Snow,
+			Beach = Enum.Material.Ice,
+			Cliff = Enum.Material.Glacier,
 		},
 	},
-	Flame = {
-		Name = "Île des Flammes",
+	Volcano = {
+		Name = "Île Volcanique",
 		Level = 75,
 		Difficulty = 6.0,
 		BossMult = 300,
 		ValueBase = 400,
 		XpBase = 260,
 		Center = ring(240),
-		IslandRadius = 95,
-		FishRadius = 260,
-		Color = Color3.fromRGB(255, 110, 30),
+		IslandRadius = 310,
+		FishRadius = 560,
+		Color = Color3.fromRGB(255, 110, 40),
 		Theme = {
-			Ground = Enum.Material.CrackedLava,
-			Hill = Enum.Material.Basalt,
-			Beach = Enum.Material.Basalt,
-			Props = { firePillar = 14, lavaRock = 10 },
+			Ground = Enum.Material.Basalt,
+			Hill = Enum.Material.Rock,
+			Beach = Enum.Material.Slate,
+			Cliff = Enum.Material.Basalt,
 		},
 	},
-	Mystic = {
-		Name = "Île Mystique",
+	Abyss = {
+		Name = "Île des Abysses",
 		Level = 100,
 		Difficulty = 8.0,
 		BossMult = 1200,
 		ValueBase = 900,
 		XpBase = 520,
-		Center = ring(300),
-		IslandRadius = 95,
-		FishRadius = 260,
-		Color = Color3.fromRGB(170, 110, 255),
+		Center = ring(120),
+		IslandRadius = 290,
+		FishRadius = 560,
+		Color = Color3.fromRGB(80, 220, 230),
 		Theme = {
-			Ground = Enum.Material.Salt,
-			Hill = Enum.Material.Limestone,
-			Beach = Enum.Material.Pavement,
-			Props = { crystal = 26, mysticTree = 10 },
+			Ground = Enum.Material.Slate,
+			Hill = Enum.Material.Basalt,
+			Beach = Enum.Material.Basalt,
+			Cliff = Enum.Material.Slate,
 		},
 	},
 }
@@ -163,7 +167,7 @@ end
 -- Renvoie la zone correspondant à une position (Ocean par défaut)
 function Zones.GetAt(position)
 	local best, bestDist = nil, math.huge
-	for id, zone in pairs(Zones.List) do
+	for _, zone in pairs(Zones.List) do
 		if zone.Center then
 			local d = Vector3.new(position.X - zone.Center.X, 0, position.Z - zone.Center.Z).Magnitude
 			if d <= zone.FishRadius and d < bestDist then

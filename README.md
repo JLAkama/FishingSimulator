@@ -14,8 +14,8 @@ Le projet est organisé pour **[Rojo](https://rojo.space)** : tout le code Luau 
 | **Cannes à pêche** | 10 cannes (Bambou → Infini) : *Puissance* (mini-jeu plus facile), *Chance*, *Portée*, vitesse de touche. Débloquées par **niveau** puis achetées en gold |
 | **Raretés** | Commun, Peu commun, Rare, Épique, Légendaire, Mythique, Secret (+ Trophées de boss) |
 | **Poissons** | 64 poissons (8 par zone) + 6 trophées de boss. Donnent de l'**XP** (à la prise) et du **gold** (à la vente) |
-| **Zones** | Île Centrale, Grand Océan, Île Forêt (niv. 5), Île Désert (15), Île Neigeuse (30), Île Volcanique (50), Île des Flammes (75), Île Mystique (100). Chaque zone augmente la difficulté de la pêche **et du boss** |
-| **Boss poissons** | Un boss par île thématique, il nage au bout du ponton, frappe des zones (cercle rouge à esquiver). Vie / dégâts / récompenses × `BossMult` de la zone |
+| **Zones** | Île Principale, Grand Océan, Île de la Jungle (niv. 5), Île Désertique (15), Île Gobelin / Pirate (30), Île Enneigée (50), Île Volcanique (75), Île des Abysses (100). Chaque zone augmente la difficulté de la pêche **et du boss** |
+| **Boss poissons** | Un boss par île thématique (Silure Ancestral, Ver des Sables Géant, Requin Fantôme du Capitaine, Léviathan de Glace, Serpent de Magma, Kraken des Abysses), il nage au bout du ponton, frappe des zones (cercle rouge à esquiver). Vie / dégâts / récompenses × `BossMult` de la zone |
 | **Armes** | 7 armes (couteau, harpon, sabre, trident, hache, lance, faux), corps à corps ou à distance |
 | **Appâts** | 6 appâts consommés à chaque lancer, augmentent le taux de drop des poissons rares |
 | **Vente** | PNJ vendeur sur l'île centrale (vente à l'unité ou « Tout vendre ») |
@@ -27,11 +27,26 @@ Le projet est organisé pour **[Rojo](https://rojo.space)** : tout le code Luau 
 
 ## 🗺️ Carte
 
-Générée au lancement par `src/server/World/MapBuilder.lua` :
+Générée au lancement (`src/server/World/`), disposition fidèle à la *World Map* :
 
-- **Grand océan** de 2600 × 2600 studs (eau Terrain)
-- **Île Centrale** (moyenne, au milieu) : place pavée, spawn, fontaine, 6 PNJ (Vendeur, Cannes, Appâts, Armurerie, Autel de Renaissance, Capitaine du Port) et 3 pontons de pêche
-- **6 petites îles thématiques** en cercle autour : forêt (arbres, buissons), désert (cactus, ruines), neige (sapins enneigés, pics de glace), volcanique (volcan fumant, roches de lave), flammes (piliers de feu), mystique (cristaux lumineux). Chacune a un ponton tourné vers l'île centrale, au bout duquel nage le boss
+```
+   Île Volcanique (NO)                    Île Enneigée (NE)
+Île de la Jungle (O)    ÎLE PRINCIPALE    Île Désertique (E)
+   Île des Abysses (SO)                   Île Gobelin / Pirate (SE)
+```
+
+- **Grand océan** de 7200 × 7200 studs : bouées qui balisent les routes, voiliers et barques au mouillage, serpents de mer, îlots rocheux avec palmiers
+- **Île Principale** (rayon ~460 studs) : grande place pavée avec fontaine et statue du Premier Pêcheur, marché, 4 boutiques à colombages (enseignes, auvents rayés, fenêtres, cheminées, lanternes, décor par métier), Autel de Renaissance, village d'une quinzaine de maisons avec jardins, phare rouge et blanc sur un rocher au nord-est, 3 pontons de pêche, plages avec parasols
+- **Le Port** (sud-ouest) : bassin creusé avec quais en pierre, 2 longues jetées, grand navire amarré, barques, navires au large, capitainerie (voyage), entrepôt, grue, marchandises, filets qui sèchent, lampadaires
+- **Île de la Jungle** : falaise avec cascade et bassin, arbre géant, arche et temple en ruines moussus, arbres à lianes, fougères, lucioles
+- **Île Désertique** : pyramide à sommet doré, obélisques, village fortifié en adobe, oasis avec palmiers, tentes, cactus, colonnes brisées
+- **Île Gobelin / Pirate** : rocher-crâne aux yeux verts, épaves de navires pirates, camp gobelin avec tentes et feu de camp, cabanes, drapeaux ☠, coffres au trésor, canons
+- **Île Enneigée** : montagne de glace, lac gelé avec bonshommes de neige, igloos, chalets, sapins enneigés, pics de glace, banquise autour de l'île
+- **Île Volcanique** : immense volcan fumant avec cratère de lave, rivières de lave, bassins de lave, forge en ruines avec braseros, arbres morts
+- **Île des Abysses** : temple englouti lumineux, portail violet, pics noirs, cristaux, coraux et champignons phosphorescents, bulles
+
+Chaque île thématique a un ponton (tourné vers l'île principale), une arche d'entrée avec son nom et son niveau, et son boss qui nage au bout du ponton.
+Le **StreamingEnabled** est activé (carte très grande) ; un écran de chargement s'affiche pendant la génération (~quelques dizaines de secondes).
 
 > **Retoucher la carte à la main** : lance le jeu en Studio, copie `Workspace.Map` et sauvegarde le Terrain, colle-les dans la place. Tant que `Workspace.Map` a l'attribut `Generated = true`, le script ne régénère rien et lit les positions (boutiques, spawns, boss) depuis la carte existante.
 
@@ -46,28 +61,28 @@ Les modèles s'inspirent des planches de concepts. Chaque poisson a un **Style**
 
 | Concept | Poisson en jeu | Zone | Rareté |
 |---|---|---|---|
-| Poisson Cristallin | Poisson Cristallin | Île Mystique | Épique |
-| Poisson Toxique (#19) | Poisson Toxique | Île Forêt | Légendaire |
+| Poisson Cristallin | Poisson Cristallin | Île des Abysses | Épique |
+| Poisson Toxique (#19) | Poisson Toxique | Île de la Jungle | Légendaire |
 | Poisson Steampunk (#17) | Poisson Steampunk | Île Centrale | Secret |
-| Poisson de l'Espace (#11) | Poisson de l'Espace | Île Mystique | Légendaire |
+| Poisson de l'Espace (#11) | Poisson de l'Espace | Île des Abysses | Légendaire |
 | Poisson Tempête | Poisson Tempête | Grand Océan | Légendaire |
 | Poisson Candy (#12) | Poisson Candy | Île Centrale | Mythique |
 | Poisson Volcanique (#4) | Poisson Volcanique | Île Volcanique | Rare |
-| Poisson des Sables (#2) | Poisson des Sables | Île Désert | Rare |
-| Poisson de Neige | Poisson de Neige | Île Neigeuse | Rare |
-| Poisson de Feu | Poisson de Feu | Île des Flammes | Épique |
-| Poisson de la Forêt (#5) | Poisson de la Forêt | Île Forêt | Épique |
-| Poisson Électrique (#6) | Poisson Électrique | Île Mystique | Rare |
+| Poisson des Sables (#2) | Poisson des Sables | Île Désertique | Rare |
+| Poisson de Neige | Poisson de Neige | Île Enneigée | Rare |
+| Poisson de Feu | Poisson de Feu | Île Volcanique | Épique |
+| Poisson de la Forêt (#5) | Poisson de la Forêt | Île de la Jungle | Épique |
+| Poisson Électrique (#6) | Poisson Électrique | Île des Abysses | Rare |
 | #1 Cristal de feu | Poisson Cristal de Feu | Île Volcanique | Légendaire |
-| #3 Cristal de glace | Poisson Cristal de Glace | Île Neigeuse | Légendaire |
-| #7 Pirate | Poisson Pirate | Grand Océan | Rare |
-| #8 Champignon | Poisson Champignon | Île Forêt | Rare |
-| #9 Nuage ailé | Poisson Nuage | Île Neigeuse | Épique |
+| #3 Cristal de glace | Poisson Cristal de Glace | Île Enneigée | Légendaire |
+| #7 Pirate | Poisson Pirate | Île Gobelin / Pirate | Rare |
+| #8 Champignon | Poisson Champignon | Île de la Jungle | Rare |
+| #9 Nuage ailé | Poisson Nuage | Île Enneigée | Épique |
 | #10 Poulpe | Poulpe des Ombres | Grand Océan | Mythique |
-| #13 Squelette | Poisson Squelette | Grand Océan | Épique |
-| #14 Pierre runique | Poisson Runique | Île Forêt | Secret |
+| #13 Squelette | Poisson Squelette | Île Gobelin / Pirate | Épique |
+| #14 Pierre runique | Poisson Runique | Île de la Jungle | Secret |
 | #15 Corail | Poisson Corail | Île Centrale | Rare |
-| #16 Lanterne abyssale | Lanterne Abyssale | Grand Océan | Secret |
+| #16 Lanterne abyssale | Lanterne Abyssale | Île des Abysses | Mythique |
 | #18 Poisson doré | Poisson Doré | Île Centrale | Légendaire |
 | #20 Bulle | Poisson Bulle | Île Centrale | Épique |
 
@@ -138,7 +153,7 @@ src/
 │   └── Remotes.lua              RemoteEvents / RemoteFunctions
 ├── server/                      → ServerScriptService.Server
 │   ├── Main.server.lua          démarrage
-│   ├── World/MapBuilder.lua     génération de la carte
+│   ├── World/                  génération de la carte (MapBuilder, Build, Nature, Structures, Landmarks)
 │   └── Services/
 │       ├── DataService          sauvegarde + leaderstats
 │       ├── StatsService         chance, gold, xp, dégâts, capacité

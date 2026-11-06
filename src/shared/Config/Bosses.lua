@@ -4,7 +4,7 @@ local Zones = require(script.Parent.Zones)
 
 local Bosses = {}
 
-Bosses.Order = { "ForestBoss", "DesertBoss", "SnowBoss", "VolcanoBoss", "FlameBoss", "MysticBoss" }
+Bosses.Order = { "JungleBoss", "DesertBoss", "PirateBoss", "SnowBoss", "VolcanoBoss", "AbyssBoss" }
 
 -- Valeurs de base (multipliées par la zone)
 local BASE = {
@@ -15,14 +15,14 @@ local BASE = {
 }
 
 Bosses.List = {
-	ForestBoss = {
+	JungleBoss = {
 		Name = "Silure Ancestral",
-		Zone = "Forest",
+		Zone = "Jungle",
 		Color = Color3.fromRGB(90, 110, 50),
 		Shape = "long",
 		Style = "forest",
 		Scale = 7,
-		Trophy = { Id = "Trophy_Forest", Name = "Moustache du Silure Ancestral" },
+		Trophy = { Id = "Trophy_Jungle", Name = "Moustache du Silure Ancestral" },
 	},
 	DesertBoss = {
 		Name = "Ver des Sables Géant",
@@ -51,23 +51,23 @@ Bosses.List = {
 		Scale = 10,
 		Trophy = { Id = "Trophy_Volcano", Name = "Croc de Magma" },
 	},
-	FlameBoss = {
-		Name = "Phénix des Abysses",
-		Zone = "Flame",
-		Color = Color3.fromRGB(255, 90, 20),
-		Shape = "normal",
-		Style = "fire",
+	PirateBoss = {
+		Name = "Requin Fantôme du Capitaine",
+		Zone = "Pirate",
+		Color = Color3.fromRGB(170, 230, 210),
+		Shape = "long",
+		Style = "skeleton",
 		Scale = 10,
-		Trophy = { Id = "Trophy_Flame", Name = "Plume du Phénix" },
+		Trophy = { Id = "Trophy_Pirate", Name = "Tricorne du Capitaine Fantôme" },
 	},
-	MysticBoss = {
-		Name = "Kraken Cosmique",
-		Zone = "Mystic",
+	AbyssBoss = {
+		Name = "Kraken des Abysses",
+		Zone = "Abyss",
 		Color = Color3.fromRGB(60, 30, 140),
 		Shape = "octopus",
 		Style = "space",
 		Scale = 11,
-		Trophy = { Id = "Trophy_Mystic", Name = "Œil du Kraken Cosmique" },
+		Trophy = { Id = "Trophy_Abyss", Name = "Œil du Kraken des Abysses" },
 	},
 }
 

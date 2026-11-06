@@ -103,6 +103,7 @@ local function spawnBoss(bossId)
 	local stats = Bosses.Stats(bossId)
 	local model = Factory.GetBossModel(cfg)
 	model.Name = bossId
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local size = model:GetExtentsSize()
 	model:SetAttribute("BossId", bossId)
 	model:SetAttribute("Zone", cfg.Zone)

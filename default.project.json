@@ -15,6 +15,12 @@
       }
     },
 
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true
+      }
+    },
+
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {

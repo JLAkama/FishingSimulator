@@ -45,12 +45,12 @@ EXPORT_DIR = os.path.join(SCRIPT_DIR, "export")
 
 # Boss (doivent correspondre à src/shared/Config/Bosses.lua)
 BOSSES = [
-    ("ForestBoss", (90, 110, 50), "long", "forest"),
+    ("JungleBoss", (90, 110, 50), "long", "forest"),
     ("DesertBoss", (210, 170, 110), "long", "sand"),
     ("SnowBoss", (150, 210, 255), "long", "ice"),
     ("VolcanoBoss", (60, 30, 25), "long", "lava"),
-    ("FlameBoss", (255, 90, 20), "normal", "fire"),
-    ("MysticBoss", (60, 30, 140), "octopus", "space"),
+    ("PirateBoss", (170, 230, 210), "long", "skeleton"),
+    ("AbyssBoss", (60, 30, 140), "octopus", "space"),
 ]
 
 # largeur (X), longueur (Y), hauteur (Z)

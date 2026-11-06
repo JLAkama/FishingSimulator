@@ -46,6 +46,9 @@ local function onRebirth(player)
 	local spawn = MapBuilder.Points.Spawns.Central
 	local character = player.Character
 	if spawn and character then
+		pcall(function()
+			player:RequestStreamAroundAsync(spawn, 10)
+		end)
 		character:PivotTo(CFrame.new(spawn + Vector3.new(0, 4, 0)))
 	end
 	return { ok = true }
@@ -69,6 +72,10 @@ local function onTravel(player, zoneId)
 		return { ok = false, msg = "Personnage introuvable" }
 	end
 	lastTravel[player] = os.clock()
+	-- la carte est très grande : on charge la zone d'arrivée avant de téléporter
+	pcall(function()
+		player:RequestStreamAroundAsync(spawn, 10)
+	end)
 	character:PivotTo(CFrame.new(spawn + Vector3.new(0, 4, 0)))
 	return { ok = true, msg = "Bienvenue sur " .. zone.Name .. " !" }
 end
