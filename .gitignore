@@ -1,0 +1,16 @@
+# Fichiers Roblox générés
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.lock
+sourcemap.json
+
+# Exports Blender
+blender/export/
+*.blend1
+
+# Divers
+.DS_Store
+Thumbs.db
+.vscode/

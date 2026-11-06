@@ -1,0 +1,161 @@
+-- Gestion du lancer, de l'attente de la touche et du mini-jeu
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Rods = require(Shared.Config.Rods)
+local Rarities = require(Shared.Config.Rarities)
+local Settings = require(Shared.Config.Settings)
+local Remotes = require(Shared.Remotes)
+
+local Notifications = require(script.Parent.Parent.UI.Notifications)
+local Minigame = require(script.Parent.Parent.UI.Minigame)
+local DataController = require(script.Parent.DataController)
+local Effects = require(script.Parent.Effects)
+
+local FishingController = {}
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local screenGui
+local state = "Idle"
+local cancelled = false
+local savedMovement
+
+local function getRoot()
+	local c = player.Character
+	return c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
+end
+
+local function freeze(on)
+	local _, humanoid = getRoot()
+	if not humanoid then
+		return
+	end
+	if on then
+		savedMovement = savedMovement or { humanoid.WalkSpeed, humanoid.JumpPower, humanoid.JumpHeight }
+		humanoid.WalkSpeed = 0
+		humanoid.JumpPower = 0
+		humanoid.JumpHeight = 0
+	elseif savedMovement then
+		humanoid.WalkSpeed, humanoid.JumpPower, humanoid.JumpHeight = table.unpack(savedMovement)
+		savedMovement = nil
+	end
+end
+
+-- Trouve le point d'eau visé (souris sur PC, devant le joueur sur mobile)
+local function findWaterTarget(range)
+	local root = getRoot()
+	if not root then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { player.Character, workspace:FindFirstChild("ClientEffects") }
+	params.IgnoreWater = false
+
+	local origin, direction
+	if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+		local ahead = root.Position + root.CFrame.LookVector * range * 0.7
+		origin, direction = ahead + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0)
+	else
+		local mouse = UserInputService:GetMouseLocation()
+		local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+		origin, direction = ray.Origin, ray.Direction * 1000
+	end
+	local result = workspace:Raycast(origin, direction, params)
+	if not result or result.Material ~= Enum.Material.Water then
+		return nil, "Vise l'eau pour lancer !"
+	end
+	local pos = result.Position
+	local flat = Vector3.new(pos.X - root.Position.X, 0, pos.Z - root.Position.Z).Magnitude
+	if flat > range then
+		return nil, "Trop loin ! (portée " .. range .. ")"
+	end
+	return Vector3.new(pos.X, Settings.SeaLevel, pos.Z)
+end
+
+function FishingController.Cancel()
+	if state ~= "Idle" then
+		cancelled = true
+	end
+end
+
+function FishingController.IsBusy()
+	return state ~= "Idle"
+end
+
+function FishingController.OnActivated(tool)
+	if state ~= "Idle" or not DataController.Data then
+		return
+	end
+	local rod = Rods.Get(DataController.Data.EquippedRod)
+	local target, err = findWaterTarget(rod.CastRange)
+	if not target then
+		Notifications.Show(err or "Vise l'eau !", "error")
+		return
+	end
+
+	state = "Casting"
+	cancelled = false
+	local ok, res = pcall(function()
+		return Remotes.Get("RequestCast"):InvokeServer(target)
+	end)
+	if not ok or not res or not res.ok then
+		Notifications.Show(res and res.msg or "Impossible de lancer", "error")
+		state = "Idle"
+		return
+	end
+
+	freeze(true)
+	local bobber = Effects.CastBobber(tool, target)
+	state = "Waiting"
+
+	local function isCancelled()
+		local _, humanoid = getRoot()
+		return cancelled or not tool.Parent or tool.Parent ~= player.Character or not humanoid or humanoid.Health <= 0
+	end
+
+	local waited = 0
+	while waited < res.BiteDelay do
+		if isCancelled() then
+			break
+		end
+		waited += task.wait()
+	end
+
+	local success = false
+	if not isCancelled() then
+		local rarity = Rarities.Get(res.Rarity)
+		bobber.Bite(rarity and rarity.Color)
+		state = "Minigame"
+		success = Minigame.Run(res.Params, res.Rarity, isCancelled)
+	end
+
+	local okFinish, result = pcall(function()
+		return Remotes.Get("FinishCatch"):InvokeServer(res.Token, success)
+	end)
+	bobber.Cleanup()
+	freeze(false)
+
+	if okFinish and result and result.ok and result.Caught then
+		Effects.ShowCatch(target, result.FishId, result.Weight)
+		Effects.CatchCard(screenGui, result)
+	elseif okFinish and result and not result.ok then
+		Notifications.Show(result.msg or "Le poisson s'est échappé...", "error")
+	elseif cancelled or not success then
+		Notifications.Show("Le poisson s'est échappé...", "info")
+	end
+	state = "Idle"
+end
+
+function FishingController.Init(gui)
+	screenGui = gui
+	player.CharacterAdded:Connect(function()
+		savedMovement = nil
+		cancelled = true
+	end)
+end
+
+return FishingController
