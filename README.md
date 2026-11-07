@@ -25,7 +25,7 @@ Le projet est organisé pour **[Rojo](https://rojo.space)** : tout le code Luau 
 | **Course** | Maintenir **Shift** (PC), bouton **Courir** (mobile) ou **L3** (manette) : vitesse 16 → 30, barre d'endurance ⚡ qui se vide et se recharge, champ de vision élargi et poussière sous les pieds. Réglages dans `Settings.Sprint` |
 | **Coffres au trésor** | 6 coffres par île (3 en bois, 2 dorés, 1 légendaire avec colonne de lumière), à ouvrir en maintenant E : or et XP selon l'île, couvercle qui s'ouvre et pluie de pièces, puis recharge par joueur (10 min / 20 min / 1 h, sauvegardée). Réglages dans `Config/Chests.lua` |
 | **Tutoriel** | Tuto guidé à la première partie (équiper la canne, lancer, mini-jeu, vendre, s'équiper, explorer) avec flèche lumineuse vers les lieux ; rejouable avec la tuile **AIDE** |
-| **Sons** | Plouf du bouchon, gros plouf + signal quand ça mord, moulinet pendant le mini-jeu (si configuré), éclaboussure + jingle quand on attrape un poisson (plus de notes pour les rares), plouf quand il s'échappe, coups de rame de la barque, moteur des bateaux (si configuré). Sons intégrés à Roblox par défaut, remplaçables par tes IDs dans `Config/Sounds.lua` |
+| **Sons** | Plouf du bouchon, gros plouf + signal quand ça mord, moulinet pendant le mini-jeu (si configuré), éclaboussure + jingle quand on attrape un poisson (plus de notes pour les rares), plouf quand il s'échappe, coups de rame de la barque, sifflement et impact des coups d'épée, bruit de l'arme qu'on dégaine, moteur des bateaux (si configuré). Sons intégrés à Roblox par défaut, remplaçables par tes IDs dans `Config/Sounds.lua` |
 | **Animations** | Poissons qui nagent (ondulation tête → queue) et attaquent (recul + morsure) : boss, poissons d'ambiance qui nagent et sautent hors de l'eau autour du joueur, poisson qui se débat quand on le pêche |
 | **Autres** | Index des poissons, voyage entre îles, sauvegarde DataStore, leaderboard |
 
@@ -56,7 +56,7 @@ Chaque île thématique a un ponton (tourné vers l'île principale) avec un pan
 **Nature détaillée** : arbres avec racines, branches, brindilles et feuillage en plusieurs tons (lianes dans la jungle), palmiers courbés, sapins à étages, bambous, hibiscus, fougères, herbes hautes, fleurs, champignons, souches et troncs moussus, roseaux sur les plages, nénuphars sur les bassins, cactus, virevoltants et ossements dans le désert, tas de neige, cheminées de cendres, varech et anémones lumineuses dans les Abysses, papillons, lucioles et feuilles qui tombent (particules), herbe animée du Terrain.
 Le **StreamingEnabled** est activé (carte très grande) ; un écran de chargement s'affiche pendant la génération (~quelques dizaines de secondes).
 
-> **Retoucher la carte à la main** : lance le jeu en Studio, copie `Workspace.Map` et sauvegarde le Terrain, colle-les dans la place. Tant que `Workspace.Map` a l'attribut `Generated = true`, le script ne régénère rien et lit les positions (boutiques, spawns, boss) depuis la carte existante.
+> **Retoucher la carte à la main** : lance le jeu en Studio, copie `Workspace.Map` et sauvegarde le Terrain, colle-les dans la place. Tant que `Workspace.Map` a l'attribut `Generated = true` **et** la bonne `MapVersion` (`MapBuilder.VERSION`), le script la réutilise. Une carte plus ancienne est effacée et régénérée automatiquement.
 
 ---
 
@@ -118,7 +118,7 @@ Style **low-poly Roblox à facettes** (planche « Reference 3D Roblox Low-Poly �
 ### Animations en jeu
 
 - **Boss** : le serveur ne déplace qu'une hitbox invisible ; chaque client calcule la même trajectoire (`BossPath`) et affiche le modèle qui **nage** en continu et joue l'**attaque** à chaque frappe de zone
-- **Poissons d'ambiance** (`AmbientFish`) : jusqu'à 34 poissons de la zone nagent sous la surface autour du joueur, souvent **en bancs**, et **sautent** hors de l'eau
+- **Poissons d'ambiance** (`AmbientFish`) : jusqu'à 70 poissons de la zone nagent sous la surface autour du joueur, souvent **en bancs** de 4 à 8, et **sautent** hors de l'eau
 - **Prise** : le poisson pêché sort de l'eau en se débattant et mord dans le vide
 
 ---
@@ -137,7 +137,8 @@ Le jeu se joue à la manette (Xbox, PlayStation, manette sur PC) :
 | Appeler son bateau en nageant | **Y** |
 | Conduire le bateau / descendre | joystick gauche / **A** |
 | Sac • Cannes • Bateaux • Voyage | croix **↑ → ↓ ←** |
-| Naviguer dans le menu de tuiles | **View / Share**, puis croix + **A** |
+| Naviguer dans le menu de tuiles (dont ❓ AIDE pour relancer le tuto) | **View / Share**, puis croix + **A** |
+| Tuto : suivant / passer | **A** / **Y** |
 | Fermer une fenêtre | **B** |
 
 Les fenêtres sélectionnent automatiquement leur premier bouton et les textes (tuto, mini-jeu, bateau) s'adaptent à la manette, au tactile ou au clavier. Un aide-mémoire des boutons s'affiche en bas à gauche à la manette.

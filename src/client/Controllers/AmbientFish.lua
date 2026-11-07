@@ -16,8 +16,9 @@ local Effects = require(script.Parent.Effects)
 
 local AmbientFish = {}
 
-local MAX_FISH = 34
-local MIN_DIST, MAX_DIST, DESPAWN = 18, 140, 220
+local MAX_FISH = 70
+local MIN_DIST, MAX_DIST, DESPAWN = 14, 160, 230
+local frame = 0
 
 local player = Players.LocalPlayer
 local rng = Random.new()
@@ -76,7 +77,7 @@ local function spawnOne(rootPos)
 	end
 	-- les poissons communs nagent souvent en banc (3 à 6), les plus rares seuls
 	local rarity = Rarities.Get(fish.Rarity)
-	local count = (rarity.Rank <= 2 and rng:NextNumber() < 0.6) and rng:NextInteger(3, 6) or 1
+	local count = (rarity.Rank <= 2 and rng:NextNumber() < 0.75) and rng:NextInteger(4, 8) or (rarity.Rank <= 3 and rng:NextInteger(1, 3) or 1)
 	local school = {
 		Heading = rng:NextNumber(0, math.pi * 2),
 		Turn = 0,
@@ -110,6 +111,7 @@ local function update(dt)
 		return
 	end
 	local now = os.clock()
+	frame += 1
 	-- direction de chaque banc (calculée une fois par banc, sur son meneur)
 	for _, s in ipairs(swimmers) do
 		local school = s.School
@@ -162,7 +164,14 @@ local function update(dt)
 				end
 			end
 			s.Pos = Vector3.new(pos.X, y, pos.Z)
-			s.Anim:Step(dt, CFrame.lookAt(s.Pos, s.Pos + dir) * CFrame.Angles(pitch, 0, 0))
+			-- animation complète de près, une image sur trois de loin (performances)
+			s.AnimAcc = (s.AnimAcc or 0) + dt
+			local camPos = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or root.Position
+			local far = (s.Pos - camPos).Magnitude > 70
+			if not far or frame % 3 == i % 3 then
+				s.Anim:Step(s.AnimAcc, CFrame.lookAt(s.Pos, s.Pos + dir) * CFrame.Angles(pitch, 0, 0))
+				s.AnimAcc = 0
+			end
 		end
 	end
 end
@@ -174,11 +183,15 @@ function AmbientFish.Init()
 	RunService.RenderStepped:Connect(update)
 	task.spawn(function()
 		while true do
-			task.wait(0.3)
+			task.wait(0.2)
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			if root and #swimmers < MAX_FISH and ReplicatedStorage:GetAttribute("MapReady") then
-				spawnOne(root.Position)
+				for _ = 1, 3 do
+					if #swimmers < MAX_FISH then
+						spawnOne(root.Position)
+					end
+				end
 			end
 		end
 	end)

@@ -166,20 +166,12 @@ local function fillIsland(zone)
 			local minD = zone.Id == "Central" and 0.5 or 0.3
 			local d = R * rng:NextNumber(minD, 0.78)
 			if dir:Dot(avoid) < 0.75 then
-				local r = R * rng:NextNumber(0.07, 0.15)
+				local r = R * rng:NextNumber(0.1, 0.18)
 				local p = c + dir * d
-				Terrain:FillBall(Vector3.new(p.X, TOP - r * 0.45, p.Z), r, theme.Hill)
+				-- collines douces : seule une calotte basse dépasse du sol (pas de « monts » abrupts)
+				Terrain:FillBall(Vector3.new(p.X, TOP - r * 0.85, p.Z), r, theme.Hill)
 				break
 			end
-		end
-	end
-	-- falaises rocheuses sur les bords
-	for _ = 1, 4 do
-		local a = rng:NextNumber(0, math.pi * 2)
-		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-		if dir:Dot(avoid) < 0.5 then
-			local p = c + dir * R * 0.92
-			Terrain:FillBlock(CFrame.lookAt(Vector3.new(p.X, TOP + 2, p.Z), Vector3.new(c.X, TOP + 2, c.Z)) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), 0, rng:NextNumber(-0.2, 0.2)), Vector3.new(rng:NextNumber(30, 55), rng:NextNumber(16, 26), rng:NextNumber(14, 22)), theme.Cliff)
 		end
 	end
 	-- cône du volcan
@@ -279,12 +271,21 @@ local function step(name, fn)
 	end
 end
 
+-- À augmenter quand la génération change : une carte sauvegardée plus ancienne est refaite
+MapBuilder.VERSION = 4
+
 function MapBuilder.Build()
 	map = workspace:FindFirstChild("Map")
 	if map and map:GetAttribute("Generated") then
-		collectPoints()
-		ReplicatedStorage:SetAttribute("MapReady", true)
-		return
+		if map:GetAttribute("MapVersion") == MapBuilder.VERSION then
+			collectPoints()
+			ReplicatedStorage:SetAttribute("MapReady", true)
+			return
+		end
+		-- ancienne carte (sauvegardée dans la place) : on efface tout et on régénère
+		warn("[MapBuilder] Carte sauvegardée obsolète (version " .. tostring(map:GetAttribute("MapVersion")) .. ") : régénération")
+		map:Destroy()
+		Terrain:Clear()
 	end
 	local t0 = os.clock()
 	map = Instance.new("Model")
@@ -318,7 +319,13 @@ function MapBuilder.Build()
 		Landmarks.Ocean(Zones.List, Build.Folder("Ocean", map), (Settings.BoundaryRadius - 250) * 2)
 	end)
 
+	-- le bassin du port est creusé EN DERNIER : aucune autre étape ne peut le reboucher
+	step("Bassin du port", function()
+		Landmarks.CarvePort()
+	end)
+
 	map:SetAttribute("Generated", true)
+	map:SetAttribute("MapVersion", MapBuilder.VERSION)
 	collectPoints()
 	local parts = 0
 	for _, d in ipairs(map:GetDescendants()) do

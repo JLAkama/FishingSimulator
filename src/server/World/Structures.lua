@@ -700,18 +700,42 @@ function S.Ship(parent, cf, o)
 	return m
 end
 
--- Petite barque
+-- Petite barque décorative : carène en V, proue effilée, bancs, rames, cordage
 function S.Rowboat(parent, cf, color)
 	local m = Build.Model("Rowboat", parent)
 	local col = color or Pick({ Color3.fromRGB(200, 60, 50), Color3.fromRGB(60, 120, 200), Color3.fromRGB(240, 240, 240) })
-	Build.Box(m, Vector3.new(5, 0.6, 11), cf, C.Wood, M.WoodPlanks)
-	for _, sx in ipairs({ -1, 1 }) do
-		Build.Box(m, Vector3.new(0.5, 2, 10), cf * CFrame.new(sx * 2.5, 0.9, 0.3), col, M.WoodPlanks)
-		Build.BeamBetween(m, (cf * CFrame.new(sx * 2.5, 0.9, -4.7)).Position, (cf * CFrame.new(0, 1.2, -7)).Position, 0.5, 2, col, M.WoodPlanks)
+	local inside = C.LightWood
+	-- carène : couches de plus en plus étroites vers le bas
+	for i, ly in ipairs({ { 5, 1.2, 0.6, 8.6 }, { 3.8, 0.7, -0.35, 8 }, { 2, 0.5, -0.9, 8.6 } }) do
+		local w, h, y, len = ly[1], ly[2], ly[3], ly[4]
+		local c2 = i == 1 and col or col:Lerp(Color3.new(0, 0, 0), 0.15 * i)
+		Build.Box(m, Vector3.new(w, h, len), cf * CFrame.new(0, y, 0.6), c2, M.WoodPlanks)
+		-- proue effilée
+		for k, f in ipairs({ 0.8, 0.58, 0.36, 0.16 }) do
+			Build.Box(m, Vector3.new(w * f, h, 0.8), cf * CFrame.new(0, y + k * 0.06, 0.6 - len / 2 - (k - 0.5) * 0.8), c2, M.WoodPlanks)
+		end
+		-- poupe arrondie
+		Build.Box(m, Vector3.new(w * 0.9, h, 0.6), cf * CFrame.new(0, y, 0.6 + len / 2 + 0.2), c2, M.WoodPlanks)
 	end
-	Build.Box(m, Vector3.new(5, 2, 0.5), cf * CFrame.new(0, 0.9, 5.4), col, M.WoodPlanks)
-	Build.Box(m, Vector3.new(4.6, 0.4, 1.2), cf * CFrame.new(0, 1.2, 0), C.LightWood, M.Wood)
-	Build.BeamBetween(m, (cf * CFrame.new(-1, 1.6, 0.5)).Position, (cf * CFrame.new(-4.5, -0.4, 3)).Position, 0.3, 0.3, C.LightWood, M.Wood)
+	-- intérieur en bois clair + bandes
+	Build.Box(m, Vector3.new(4.2, 0.2, 8.4), cf * CFrame.new(0, 1.05, 0.6), inside, M.WoodPlanks)
+	for _, sx in ipairs({ -1, 1 }) do
+		Build.Box(m, Vector3.new(0.35, 0.3, 9), cf * CFrame.new(sx * 2.55, 1.3, 0.4), col:Lerp(Color3.new(0, 0, 0), 0.4), M.Wood)
+		Build.Box(m, Vector3.new(0.08, 0.25, 8.4), cf * CFrame.new(sx * 2.52, 0.55, 0.6), Color3.fromRGB(245, 245, 245))
+	end
+	Build.Box(m, Vector3.new(0.35, 1.6, 0.5), cf * CFrame.new(0, 0.7, -4.3) * CFrame.Angles(math.rad(-15), 0, 0), C.DarkWood, M.Wood)
+	-- bancs + coussin
+	for _, z in ipairs({ -1.2, 2.4 }) do
+		Build.Box(m, Vector3.new(4.4, 0.3, 1.1), cf * CFrame.new(0, 1.35, z), C.Wood, M.Wood)
+	end
+	Build.Box(m, Vector3.new(3.4, 0.3, 0.9), cf * CFrame.new(0, 1.6, 2.4), Color3.fromRGB(70, 110, 170), M.Fabric)
+	-- rames posées
+	for _, sx in ipairs({ -1, 1 }) do
+		Build.BeamBetween(m, (cf * CFrame.new(sx * 1.2, 1.7, -2.5)).Position, (cf * CFrame.new(sx * 1.6, 1.7, 3.5)).Position, 0.22, 0.22, C.LightWood, M.Wood)
+		Build.Box(m, Vector3.new(0.12, 0.7, 1.4), cf * CFrame.new(sx * 1.6, 1.7, 4.1), C.LightWood, M.Wood)
+	end
+	-- cordage
+	Build.Cyl(m, 0.35, 1.2, cf * CFrame.new(-1.2, 1.35, -3) * CFrame.Angles(0, 0, math.rad(90)), C.Rope, M.Fabric)
 	return m
 end
 

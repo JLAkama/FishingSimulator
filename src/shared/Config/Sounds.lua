@@ -26,6 +26,14 @@ return {
 	Escape = { Id = "", Fallback = "rbxasset://sounds/impact_water.mp3", Volume = 0.45, Speed = 0.7 },
 	-- coup de rame (barque)
 	Row = { Id = "", Fallback = "rbxasset://sounds/action_swim.mp3", Volume = 0.7, Speed = 1 },
+	-- coup d'épée / d'arme (sifflement de la lame)
+	Swing = { Id = "", Fallback = "rbxasset://sounds/swordslash.wav", Volume = 0.6, Speed = 1 },
+	-- l'arme touche le boss
+	Hit = { Id = "", Fallback = "rbxasset://sounds/swordlunge.wav", Volume = 0.8, Speed = 0.75 },
+	-- éclaboussure quand on frappe un boss dans l'eau
+	HitSplash = { Id = "", Fallback = "rbxasset://sounds/impact_water.mp3", Volume = 0.5, Speed = 1.5 },
+	-- sortir l'arme
+	Equip = { Id = "", Fallback = "rbxasset://sounds/unsheath.wav", Volume = 0.5, Speed = 1 },
 	-- moteur des bateaux motorisés (boucle, uniquement si un Id est renseigné)
 	Engine = { Id = "", Fallback = "", Volume = 0.5, Speed = 1, Looped = true },
 }

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Weapons = require(Shared.Config.Weapons)
 local BossPath = require(Shared.Util.BossPath)
+local SoundPlayer = require(script.Parent.SoundPlayer)
 local Remotes = require(Shared.Remotes)
 
 local DataController = require(script.Parent.DataController)
@@ -60,6 +61,8 @@ function CombatController.OnActivated(tool)
 	end
 	lastAttack = now
 	playSlash(tool)
+	-- sifflement de la lame (plus aigu pour les armes à distance)
+	SoundPlayer.Play("Swing", { parent = tool:FindFirstChild("Handle"), speed = (weapon.Ranged and 1.3 or 1) * (0.92 + math.random() * 0.16) })
 
 	local target, dist = findTarget(weapon.Range)
 	if not target then
@@ -80,6 +83,10 @@ end
 function CombatController.Init()
 	Remotes.Get("BossHit").OnClientEvent:Connect(function(model, amount)
 		Effects.DamageNumber(model, amount)
+		-- impact sur le boss (+ éclaboussure, il est dans l'eau)
+		local pos = BossPath.CFrameAt(model).Position
+		SoundPlayer.Play("Hit", { position = pos, speed = 0.9 + math.random() * 0.2, range = 150 })
+		SoundPlayer.Play("HitSplash", { position = pos, range = 150 })
 	end)
 	Remotes.Get("BossSlam").OnClientEvent:Connect(function(center, radius, delayTime, color)
 		Effects.BossSlam(center, radius, delayTime, color)

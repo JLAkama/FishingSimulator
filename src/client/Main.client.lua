@@ -15,6 +15,7 @@ local SprintController = require(Client.Controllers.SprintController)
 local ChestController = require(Client.Controllers.ChestController)
 local TutorialController = require(Client.Controllers.TutorialController)
 local GamepadController = require(Client.Controllers.GamepadController)
+local SoundPlayer = require(Client.Controllers.SoundPlayer)
 local Notifications = require(Client.UI.Notifications)
 local HUD = require(Client.UI.HUD)
 local Panels = require(Client.UI.Panels)
@@ -134,6 +135,9 @@ local function hookTool(tool)
 	elseif toolType == "Weapon" then
 		tool.Activated:Connect(function()
 			CombatController.OnActivated(tool)
+		end)
+		tool.Equipped:Connect(function()
+			SoundPlayer.Play("Equip", { parent = tool:FindFirstChild("Handle") })
 		end)
 	end
 end

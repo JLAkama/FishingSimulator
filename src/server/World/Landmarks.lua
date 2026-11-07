@@ -11,6 +11,40 @@ local SEA, TOP = Build.SEA, Build.TOP
 local UP = Vector3.new(0, 1, 0)
 
 local Landmarks = {}
+---------------------------------------------------------------- BASSIN DU PORT
+local portFrame -- repère du port (rempli par port())
+
+-- Creuse le bassin du port : appelé par MapBuilder APRÈS tout le reste de la génération.
+-- Double méthode (petits blocs alignés + cylindres) puis vérification par rayon.
+function Landmarks.CarvePort()
+	local P = portFrame
+	if not P then
+		warn("[Landmarks] Port introuvable : bassin non creusé")
+		return
+	end
+	for lx = -70, 70, 10 do
+		for lz = 6, -112, -10 do
+			local p = (P * CFrame.new(lx, 0, lz)).Position
+			-- vider la terre au-dessus du niveau de la mer
+			Terrain:FillBlock(CFrame.new(p.X, SEA + 30, p.Z), Vector3.new(12, 60, 12), M.Air)
+			Terrain:FillCylinder(CFrame.new(p.X, SEA + 30, p.Z), 60, 8, M.Air)
+			-- remplir d'eau jusqu'au fond
+			Terrain:FillBlock(CFrame.new(p.X, SEA - 18, p.Z), Vector3.new(12, 36, 12), M.Water)
+			-- fond de sable
+			Terrain:FillBlock(CFrame.new(p.X, SEA - 38, p.Z), Vector3.new(12, 4, 12), M.Sand)
+		end
+		task.wait()
+	end
+	-- vérification au centre du bassin
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Terrain }
+	params.IgnoreWater = false
+	local center = (P * CFrame.new(0, 0, -50)).Position
+	local hit = workspace:Raycast(center + Vector3.new(0, 40, 0), Vector3.new(0, -80, 0), params)
+	print("[Landmarks] Bassin du port :", hit and hit.Material.Name or "rien", hit and math.floor(hit.Position.Y) or "")
+end
+
 
 local function dirAngle(deg)
 	local a = math.rad(deg)
@@ -135,23 +169,8 @@ local function port(zone, f)
 	local P = CFrame.lookAt(Vector3.new(origin.X, SEA, origin.Z), Vector3.new(origin.X, SEA, origin.Z) + dir)
 	local pf = Build.Folder("Port", f)
 
-	-- bassin du port, creusé avec une grille de cylindres verticaux (fiable quelle que soit
-	-- l'orientation) : on enlève la terre au-dessus de l'eau puis on remplit d'eau
-	for lx = -68, 68, 12 do
-		for lz = 4, -112, -12 do
-			local p = (P * CFrame.new(lx, 0, lz)).Position
-			Terrain:FillCylinder(CFrame.new(p.X, SEA + 30, p.Z), 60, 9, M.Air)
-			Terrain:FillCylinder(CFrame.new(p.X, SEA - 20, p.Z), 40, 9, M.Water)
-		end
-		task.wait()
-	end
-	-- fond sableux du bassin
-	for lx = -68, 68, 16 do
-		for lz = 0, -112, -16 do
-			local p = (P * CFrame.new(lx, 0, lz)).Position
-			Terrain:FillCylinder(CFrame.new(p.X, SEA - 38, p.Z), 4, 11, M.Sand)
-		end
-	end
+	-- le bassin est creusé à la toute fin de la génération (Landmarks.CarvePort)
+	portFrame = P
 	-- quais en pierre
 	local wallH = TOP - SEA + 8
 	Build.Box(pf, Vector3.new(158, wallH, 6), P * CFrame.new(0, TOP - wallH / 2, 3), C.DarkStone, M.Cobblestone)
@@ -327,7 +346,7 @@ function Landmarks.Central(zone, f)
 		{ Nature.Mushrooms, 20 },
 		{ Nature.Butterflies, 12 },
 		{ Nature.FallingLeaves, 8 },
-		{ function(p, x, z) Nature.Rocks(p, x, z, { moss = true }) end, 25 },
+		{ Nature.Stump, 6 },
 	}, 150, zone.IslandRadius * 0.85)
 	-- plage
 	scatter(f, zone, {

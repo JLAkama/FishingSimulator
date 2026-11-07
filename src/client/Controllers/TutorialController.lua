@@ -299,6 +299,37 @@ local function updateWaypoint(target)
 end
 
 ---------------------------------------------------------------- déroulement
+-- Commandes manette du tuto : A = Suivant (étapes à bouton), Y = passer le tuto
+local ContextActionService = game:GetService("ContextActionService")
+local function updateBindings()
+	ContextActionService:UnbindAction("TutoNext")
+	ContextActionService:UnbindAction("TutoSkip")
+	if not running then
+		return
+	end
+	local step = STEPS[index]
+	if step and step.Manual then
+		ContextActionService:BindActionAtPriority("TutoNext", function(_, state)
+			if state == Enum.UserInputState.Begin then
+				TutorialController.Next()
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, 3000, Enum.KeyCode.ButtonA)
+	end
+	if index < #STEPS then
+		ContextActionService:BindActionAtPriority("TutoSkip", function(_, state)
+			if state == Enum.UserInputState.Begin then
+				TutorialController.Finish()
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, 3000, Enum.KeyCode.ButtonY)
+	end
+	-- libellés avec la touche manette
+	local gp = InputMode.IsGamepad()
+	ui.Next.Text = (step and step.Manual or "Suivant") .. (gp and "  (A)" or "")
+	ui.Skip.Text = gp and "Passer (Y)" or "Passer le tuto"
+end
+
 local function showStep()
 	local step = STEPS[index]
 	local data = DataController.Data
@@ -314,12 +345,11 @@ local function showStep()
 	ui.Hint.Visible = step.Manual == nil
 	ui.Skip.Visible = index < #STEPS
 	ui.Frame.Visible = true
-	-- à la manette : le bouton « Suivant » est sélectionné (A pour valider)
-	if InputMode.IsGamepad() and step.Manual then
-		GuiService.SelectedObject = ui.Next
-	elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(ui.Frame) then
+	-- manette : A et Y sont liés directement (pas besoin de sélectionner les boutons)
+	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(ui.Frame) then
 		GuiService.SelectedObject = nil
 	end
+	updateBindings()
 	-- petite apparition
 	local scale = ui.Frame:FindFirstChildOfClass("UIScale") or Instance.new("UIScale", ui.Frame)
 	scale.Scale = 0.85
@@ -347,6 +377,7 @@ end
 
 function TutorialController.Finish()
 	running = false
+	updateBindings()
 	ui.Frame.Visible = false
 	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(ui.Frame) then
 		GuiService.SelectedObject = nil
@@ -365,6 +396,11 @@ end
 
 function TutorialController.Init(screenGui)
 	buildUi(screenGui)
+	InputMode.Changed:Connect(function()
+		if running then
+			updateBindings()
+		end
+	end)
 	task.spawn(function()
 		for _, d in ipairs(workspace:GetDescendants()) do
 			track(d)

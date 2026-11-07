@@ -252,11 +252,11 @@ function Nature.Rocks(parent, x, z, o)
 	o = o or {}
 	local y = Build.Ground(x, z)
 	local m = Build.Model("Rocks", parent)
-	local s = (o.scale or 1) * R(0.7, 1.4)
+	local s = (o.scale or 1) * R(0.45, 0.85)
 	local col = o.color or Color3.fromRGB(125, 125, 130)
 	for i = 1, RI(2, 4) do
 		local size = Vector3.new(R(3, 6), R(2, 4.5), R(3, 6)) * s * (i == 1 and 1.3 or 0.8)
-		local p = Build.Box(m, size, CFrame.new(x + R(-3, 3) * s, y + size.Y * 0.3, z + R(-3, 3) * s) * CFrame.Angles(R(-0.4, 0.4), R(0, 6), R(-0.4, 0.4)), col:Lerp(Color3.new(0, 0, 0), R(0, 0.2)), o.material or M.Slate)
+		local p = Build.Box(m, size, CFrame.new(x + R(-3, 3) * s, y - size.Y * 0.05, z + R(-3, 3) * s) * CFrame.Angles(R(-0.4, 0.4), R(0, 6), R(-0.4, 0.4)), col:Lerp(Color3.new(0, 0, 0), R(0, 0.2)), o.material or M.Slate)
 		if o.moss and i == 1 then
 			Build.Box(m, Vector3.new(size.X * 0.8, 0.4, size.Z * 0.8), p.CFrame * CFrame.new(0, size.Y / 2, 0), Color3.fromRGB(80, 150, 55), M.Grass, { CanCollide = false })
 		end

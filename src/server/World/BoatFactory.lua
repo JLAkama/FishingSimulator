@@ -101,6 +101,78 @@ local function newBuilder(model, hull)
 			b.part("Bow", Vector3.new(0.5, H, (c - a).Magnitude + 0.3), CFrame.lookAt((a + c) / 2, c), color, material, { collide = true })
 		end
 		b.part("Stern", Vector3.new(W, H, 0.5), CFrame.new(0, y, L * 0.46 - 0.25), color, material, { collide = true })
+		-- liston (rebord sombre) en haut des murets
+		for _, sx in ipairs({ -1, 1 }) do
+			b.part("Rail", Vector3.new(0.7, 0.3, L * 0.72), CFrame.new(sx * (W / 2 - 0.25), y + H / 2 + 0.15, L * 0.1), color:Lerp(Color3.new(0, 0, 0), 0.45), M.Wood)
+		end
+		b.part("Rail", Vector3.new(W + 0.2, 0.3, 0.7), CFrame.new(0, y + H / 2 + 0.15, L * 0.46 - 0.25), color:Lerp(Color3.new(0, 0, 0), 0.45), M.Wood)
+	end
+	-- Coque visible en forme de carène (la vraie coque physique "Hull" est invisible)
+	--   couches de plus en plus étroites vers le bas, proue effilée, poupe arrondie,
+	--   bande de flottaison et quille
+	function b.shell(W, H, L, hullColor, stripeColor, material)
+		material = material or M.WoodPlanks
+		local layers = {
+			{ w = W, h = H * 0.55, y = H / 2 - H * 0.275, len = L * 0.7 },
+			{ w = W * 0.74, h = H * 0.3, y = H / 2 - H * 0.7, len = L * 0.64 },
+			{ w = W * 0.38, h = H * 0.3, y = -H / 2 - 0.05, len = L * 0.72 },
+		}
+		for i, ly in ipairs(layers) do
+			local col = i == 1 and hullColor or hullColor:Lerp(Color3.new(0, 0, 0), 0.12 * i)
+			b.part("Shell", Vector3.new(ly.w, ly.h, ly.len), CFrame.new(0, ly.y, L * 0.09), col, material)
+			-- proue : tranches de plus en plus étroites
+			local zStart = L * 0.09 - ly.len / 2
+			for k, f in ipairs({ 0.82, 0.62, 0.42, 0.22 }) do
+				local sliceLen = (L / 2 + zStart) / 4 + 0.05
+				b.part("Bow", Vector3.new(ly.w * f, ly.h * (1 - k * 0.05), math.abs(sliceLen)), CFrame.new(0, ly.y + k * 0.04 * H, zStart - (k - 0.5) * math.abs(sliceLen)), col, material)
+			end
+			-- poupe arrondie
+			for _, sx in ipairs({ -1, 1 }) do
+				b.part("SternRound", Vector3.new(ly.h, ly.w * 0.3, ly.w * 0.3), CFrame.new(sx * ly.w * 0.35, ly.y, L * 0.09 + ly.len / 2 - ly.w * 0.05) * CFrame.Angles(0, 0, math.rad(90)), col, material, { shape = Enum.PartType.Cylinder })
+			end
+		end
+		-- bande de flottaison + étrave
+		for _, sx in ipairs({ -1, 1 }) do
+			b.part("Stripe", Vector3.new(0.12, H * 0.12, L * 0.68), CFrame.new(sx * (W / 2 + 0.03), H * 0.05, L * 0.09), stripeColor, M.SmoothPlastic)
+		end
+		b.part("Stem", Vector3.new(0.4, H * 1.15, 0.6), CFrame.new(0, H * 0.1, -L / 2 + 0.2) * CFrame.Angles(math.rad(-12), 0, 0), hullColor:Lerp(Color3.new(0, 0, 0), 0.35), M.Wood)
+	end
+	-- bouée de sauvetage (anneau de petits blocs rouges et blancs)
+	function b.lifebuoy(cf)
+		for k = 0, 9 do
+			local a = k / 10 * math.pi * 2
+			b.part("Lifebuoy", Vector3.new(0.35, 0.45, 0.6), cf * CFrame.Angles(a, 0, 0) * CFrame.new(0, 0.75, 0), k % 2 == 0 and Color3.fromRGB(230, 50, 40) or Color3.fromRGB(250, 250, 250), M.SmoothPlastic)
+		end
+	end
+	-- défenses (pare-chocs) qui pendent le long de la coque
+	function b.fenders(W, H, L, count)
+		for _, sx in ipairs({ -1, 1 }) do
+			for k = 1, count or 2 do
+				local z = -L * 0.2 + (k - 1) * L * 0.35 / math.max(1, (count or 2) - 1)
+				b.part("Fender", Vector3.new(1.4, 0.7, 0.7), CFrame.new(sx * (W / 2 + 0.35), H * 0.2, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(240, 240, 240), M.SmoothPlastic, { shape = Enum.PartType.Cylinder })
+			end
+		end
+	end
+	-- rambarde métallique (poteaux + main courante)
+	function b.railing(W, L, y, color)
+		color = color or Color3.fromRGB(210, 215, 225)
+		for _, sx in ipairs({ -1, 1 }) do
+			for z = -L * 0.3, L * 0.38, L * 0.12 do
+				b.part("RailPost", Vector3.new(0.15, 1.6, 0.15), CFrame.new(sx * (W / 2 - 0.3), y + 0.8, z), color, M.Metal)
+			end
+			b.part("Handrail", Vector3.new(0.18, 0.18, L * 0.7), CFrame.new(sx * (W / 2 - 0.3), y + 1.6, L * 0.04), color, M.Metal)
+		end
+	end
+	function b.lantern(pos, color)
+		b.part("LanternPost", Vector3.new(0.2, 1.8, 0.2), CFrame.new(pos + Vector3.new(0, 0.9, 0)), Color3.fromRGB(50, 50, 55), M.Metal)
+		local glass = b.part("Lantern", Vector3.new(0.6, 0.7, 0.6), CFrame.new(pos + Vector3.new(0, 2.1, 0)), color or Color3.fromRGB(255, 210, 120), M.Neon)
+		local l = Instance.new("PointLight")
+		l.Color = color or Color3.fromRGB(255, 210, 120)
+		l.Range = 14
+		l.Parent = glass
+	end
+	function b.cushion(cf, w, d, color)
+		b.part("Cushion", Vector3.new(w, 0.5, d), cf, color or Color3.fromRGB(240, 230, 210), M.Fabric)
 	end
 	return b
 end
@@ -112,6 +184,7 @@ local function makeHull(model, W, H, L, color, material)
 	hull.Size = Vector3.new(W, H, L * 0.92)
 	hull.Color = color
 	hull.Material = material or M.WoodPlanks
+	hull.Transparency = 1 -- la coque visible est construite par b.shell (carène)
 	hull.CustomPhysicalProperties = PhysicalProperties.new(0.22, 0.4, 0.2, 1, 1)
 	hull.TopSurface = Enum.SurfaceType.Smooth
 	hull.BottomSurface = Enum.SurfaceType.Smooth
@@ -203,7 +276,11 @@ Builders.Rowboat = function(model)
 	local W, H, L = 6, 2, 13
 	local hull = makeHull(model, W, H, L, WOOD)
 	local b = newBuilder(model, hull)
+	b.shell(W, H, L, WOOD, Color3.fromRGB(190, 70, 55))
 	b.sides(W, 1.8, L, H / 2 + 0.6, Color3.fromRGB(190, 70, 55), M.WoodPlanks)
+	b.cushion(CFrame.new(0, H / 2 + 0.95, -1), W - 1.4, 1.2, Color3.fromRGB(70, 110, 170))
+	b.part("RopeCoil", Vector3.new(0.4, 1.4, 1.4), CFrame.new(1.6, H / 2 + 0.4, -4.5) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(190, 165, 110), M.Fabric, { shape = Enum.PartType.Cylinder })
+	b.lantern(Vector3.new(-1.8, H / 2 + 0.2, 4.6))
 	b.part("Bench", Vector3.new(W - 1, 0.4, 1.4), CFrame.new(0, H / 2 + 0.6, -1), DARK, M.Wood)
 	for _, sx in ipairs({ -1, 1 }) do
 		b.part("Oar", Vector3.new(0.3, 0.3, 7), CFrame.new(sx * (W / 2 + 1.5), H / 2 + 0.6, 0) * CFrame.Angles(0, sx * 1.2, sx * 0.4), Color3.fromRGB(190, 160, 110), M.Wood, { anim = "Oar", side = sx, pivot = CFrame.new(sx * (W / 2), H / 2 + 0.8, 0) })
@@ -218,7 +295,14 @@ Builders.FishingBoat = function(model)
 	local hull = makeHull(model, W, H, L, blue, M.WoodPlanks)
 	local b = newBuilder(model, hull)
 	b.part("Deck", Vector3.new(W - 1, 0.3, L * 0.85), CFrame.new(0, H / 2 + 0.15, 0.5), Color3.fromRGB(180, 140, 90), M.WoodPlanks, { collide = true })
+	b.shell(W, H, L, Color3.fromRGB(60, 120, 200), Color3.fromRGB(230, 60, 50))
 	b.sides(W, 1.6, L, H / 2 + 0.8, WHITE, M.WoodPlanks)
+	b.fenders(W, H, L, 3)
+	b.lifebuoy(CFrame.new(3.25, H / 2 + 3.5, 4) * CFrame.Angles(0, math.rad(90), 0))
+	b.part("Antenna", Vector3.new(0.12, 3, 0.12), CFrame.new(2, H / 2 + 7.8, 6), Color3.fromRGB(60, 60, 65), M.Metal)
+	for _, x in ipairs({ -3.2, 3.2 }) do
+		b.part("RodHolder", Vector3.new(0.12, 4, 0.12), CFrame.new(x, H / 2 + 2.6, -8) * CFrame.Angles(math.rad(-25), 0, x > 0 and -0.3 or 0.3), Color3.fromRGB(200, 180, 110), M.SmoothPlastic)
+	end
 	b.part("Stripe", Vector3.new(W + 0.1, 0.5, L * 0.85), CFrame.new(0, 0.4, 0.5), Color3.fromRGB(230, 60, 50))
 	-- cabine
 	local cz = 4
@@ -250,7 +334,11 @@ Builders.Speedboat = function(model)
 	local red = Color3.fromRGB(230, 60, 50)
 	local hull = makeHull(model, W, H, L, WHITE, M.SmoothPlastic)
 	local b = newBuilder(model, hull)
+	b.shell(W, H, L, WHITE, Color3.fromRGB(230, 60, 50), M.SmoothPlastic)
 	b.sides(W, 1.4, L, H / 2 + 0.6, WHITE, M.SmoothPlastic)
+	b.fenders(W, H, L, 2)
+	b.part("StarFlag", Vector3.new(0.1, 1, 1.6), CFrame.new(0, H / 2 + 3.6, L / 2 - 0.2), Color3.fromRGB(230, 60, 50), M.Fabric, { anim = "Flag", pivot = CFrame.new(0, H / 2 + 3.6, L / 2 - 1) })
+	b.part("FlagPole", Vector3.new(0.12, 3, 0.12), CFrame.new(0, H / 2 + 2.4, L / 2 - 1), Color3.fromRGB(200, 200, 210), M.Metal)
 	for _, sx in ipairs({ -1, 1 }) do
 		b.part("Stripe", Vector3.new(0.55, 0.5, L * 0.7), CFrame.new(sx * (W / 2 - 0.2), H / 2 + 0.4, L * 0.1), red)
 	end
@@ -270,7 +358,16 @@ Builders.Sailboat = function(model)
 	local hull = makeHull(model, W, H, L, WHITE, M.WoodPlanks)
 	local b = newBuilder(model, hull)
 	b.part("Deck", Vector3.new(W - 1, 0.3, L * 0.85), CFrame.new(0, H / 2 + 0.15, 0.5), Color3.fromRGB(190, 150, 100), M.WoodPlanks, { collide = true })
+	b.shell(W, H, L, WHITE, Color3.fromRGB(40, 70, 130), M.SmoothPlastic)
 	b.sides(W, 1, L, H / 2 + 0.6, Color3.fromRGB(40, 70, 130), M.WoodPlanks)
+	b.railing(W, L, H / 2 + 1.1)
+	b.fenders(W, H, L, 2)
+	b.lifebuoy(CFrame.new(0, H / 2 + 1.8, L * 0.44))
+	-- haubans du mât
+	for _, z in ipairs({ -L * 0.48, L * 0.44 }) do
+		local a, top = Vector3.new(0, H / 2 + 1, z), Vector3.new(0, H / 2 + 21, -3)
+		b.part("Stay", Vector3.new(0.08, 0.08, (top - a).Magnitude), CFrame.lookAt((a + top) / 2, top), Color3.fromRGB(200, 200, 200), M.Metal)
+	end
 	b.part("Mast", Vector3.new(0.6, 22, 0.6), CFrame.new(0, H / 2 + 11, -3), DARK, M.Wood)
 	b.part("Boom", Vector3.new(0.4, 0.4, 10), CFrame.new(0, H / 2 + 3, 2), DARK, M.Wood)
 	b.part("Sail", Vector3.new(0.15, 17, 9.5), CFrame.new(0.2, H / 2 + 12, 1.7) * CFrame.Angles(0, math.rad(8), 0), WHITE, M.Fabric, { anim = "Sail", pivot = CFrame.new(0, H / 2 + 12, -3) })
@@ -288,7 +385,12 @@ Builders.PirateShip = function(model)
 	local hull = makeHull(model, W, H, L, Color3.fromRGB(70, 45, 30), M.WoodPlanks)
 	local b = newBuilder(model, hull)
 	b.part("Deck", Vector3.new(W - 1, 0.3, L * 0.85), CFrame.new(0, H / 2 + 0.15, 0.5), Color3.fromRGB(150, 110, 70), M.WoodPlanks, { collide = true })
+	b.shell(W, H, L, Color3.fromRGB(70, 45, 30), Color3.fromRGB(220, 180, 60))
 	b.sides(W, 2.4, L, H / 2 + 1.2, Color3.fromRGB(60, 40, 25), M.WoodPlanks)
+	for _, sx in ipairs({ -1, 1 }) do
+		b.lantern(Vector3.new(sx * (W / 2 - 1), H / 2 + 3, L * 0.42), Color3.fromRGB(255, 170, 80))
+	end
+	b.part("Figurehead", Vector3.new(0.8, 2.2, 1.6), CFrame.new(0, H * 0.6, -L / 2 - 0.6) * CFrame.Angles(math.rad(-30), 0, 0), Color3.fromRGB(220, 180, 60), M.Metal)
 	b.part("Stripe", Vector3.new(W + 0.1, 0.7, L * 0.85), CFrame.new(0, 0.6, 0.5), Color3.fromRGB(220, 180, 60))
 	b.part("Castle", Vector3.new(W - 1, 3, 7), CFrame.new(0, H / 2 + 1.5, L * 0.36), Color3.fromRGB(80, 55, 35), M.WoodPlanks, { collide = true })
 	for i, z in ipairs({ -8, 3 }) do
@@ -329,7 +431,12 @@ Builders.Yacht = function(model)
 	local hull = makeHull(model, W, H, L, WHITE, M.SmoothPlastic)
 	local b = newBuilder(model, hull)
 	b.part("Deck", Vector3.new(W - 1, 0.3, L * 0.85), CFrame.new(0, H / 2 + 0.15, 0.5), Color3.fromRGB(200, 165, 120), M.WoodPlanks, { collide = true })
+	b.shell(W, H, L, WHITE, Color3.fromRGB(30, 40, 70), M.SmoothPlastic)
 	b.sides(W, 1.2, L, H / 2 + 0.6, WHITE, M.SmoothPlastic)
+	b.railing(W, L, H / 2 + 1.2)
+	b.fenders(W, H, L, 3)
+	b.lifebuoy(CFrame.new(W / 2 - 3.2, H / 2 + 2.6, 4) * CFrame.Angles(0, math.rad(90), 0))
+	b.lantern(Vector3.new(0, H / 2 + 7.3, 2), Color3.fromRGB(200, 230, 255))
 	b.part("Stripe", Vector3.new(W + 0.1, 0.8, L * 0.85), CFrame.new(0, 0.2, 0.5), Color3.fromRGB(30, 40, 70))
 	-- deux niveaux de cabine vitrée
 	b.part("Cabin1", Vector3.new(W - 3, 4, 14), CFrame.new(0, H / 2 + 2, 4), WHITE, M.SmoothPlastic, { collide = true })
