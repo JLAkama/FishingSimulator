@@ -22,6 +22,7 @@ local FUNCTIONS = {
 	"BuyBoat",
 	"EquipBoat",
 	"SpawnBoat",
+	"CompleteTutorial",
 }
 
 local EVENTS = {
@@ -31,6 +32,7 @@ local EVENTS = {
 	"BossAttack", -- client -> serveur : attaquer un boss
 	"BossSlam", -- serveur -> clients : attaque de zone d'un boss
 	"BossHit", -- serveur -> client : dégâts infligés (affichage)
+	"ChestOpened", -- serveur -> client : coffre ouvert (animation)
 }
 
 local folder

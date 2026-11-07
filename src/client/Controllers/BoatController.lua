@@ -92,15 +92,98 @@ local function step(dt)
 	local turnFactor = 0.35 + 0.65 * math.min(1, math.abs(speed) / cfg.Speed)
 	steer.AngularVelocity = Vector3.new(0, -turn * cfg.Turn * turnFactor * (speed < -0.5 and -1 or 1), 0)
 
-	-- sillage
-	local wake = hull:FindFirstChild("WakePoint")
-	local emitter = wake and wake:FindFirstChild("Wake")
-	if emitter then
-		emitter.Rate = math.abs(speed) > 4 and math.abs(speed) * 1.5 or 0
+	-- tangage sur les vagues + inclinaison dans les virages (vraie physique : on penche
+	-- l'axe "haut" que vise l'AlignOrientation ; le client du conducteur possède le bateau)
+	local keep = hull:FindFirstChild("KeepUpright")
+	if keep then
+		local t = os.clock()
+		local ratio = math.min(1, math.abs(speed) / cfg.Speed)
+		local roll = -turn * ratio * 0.16 + math.sin(t * 1.1) * 0.035
+		local pitch = math.sin(t * 0.8 + 1) * 0.03 + (throttle > 0 and ratio * 0.05 or 0)
+		local yaw = CFrame.lookAt(Vector3.zero, flat.Magnitude > 0 and flat or Vector3.new(0, 0, -1))
+		keep.PrimaryAxis = yaw:VectorToWorldSpace(CFrame.Angles(pitch, 0, roll).UpVector)
 	end
+
 	if hud then
 		hud.Visible = true
 		hud.Speed.Text = string.format("⛵ %s   %d nœuds", cfg.Name, math.floor(math.abs(speed) * 0.6))
+	end
+end
+
+-- Animation de TOUS les bateaux proches (vue locale) : rames, hélices, voiles, drapeaux,
+-- barre, radar, écume et sillage selon la vitesse réelle du bateau
+local jointCache = {} -- [boat] = { joints = {...}, spray = {...}, wake = emitter }
+local clock = 0
+
+local function cacheFor(boat)
+	local c = jointCache[boat]
+	local count = #boat:GetDescendants()
+	if c and c.count == count then
+		return c
+	end
+	c = { joints = {}, spray = {}, count = count }
+	for _, d in ipairs(boat:GetDescendants()) do
+		if d:IsA("Motor6D") and d.Name == "AnimJoint" and d.Part1 then
+			table.insert(c.joints, { Joint = d, Anim = d.Part1:GetAttribute("Anim"), Side = d.Part1:GetAttribute("Side") or 1, Phase = math.random() * 6 })
+		elseif d:IsA("ParticleEmitter") and d.Name == "Spray" then
+			table.insert(c.spray, d)
+		elseif d:IsA("ParticleEmitter") and d.Name == "Wake" then
+			c.wake = d
+		end
+	end
+	jointCache[boat] = c
+	return c
+end
+
+local function animateBoats(dt)
+	clock += dt
+	local folder = workspace:FindFirstChild("Boats")
+	if not folder then
+		return
+	end
+	local cam = workspace.CurrentCamera
+	for boat in pairs(jointCache) do
+		if not boat.Parent then
+			jointCache[boat] = nil
+		end
+	end
+	for _, boat in ipairs(folder:GetChildren()) do
+		local hull = boat:IsA("Model") and boat.PrimaryPart
+		if hull and cam and (hull.Position - cam.CFrame.Position).Magnitude < 400 then
+			local c = cacheFor(boat)
+			local v = hull.AssemblyLinearVelocity
+			local spd = Vector3.new(v.X, 0, v.Z).Magnitude
+			local yawRate = hull.AssemblyAngularVelocity.Y
+			local moving = math.min(1, spd / 20)
+			for _, j in ipairs(c.joints) do
+				local t = clock + j.Phase
+				local tf
+				if j.Anim == "Prop" then
+					tf = CFrame.Angles(0, 0, clock * (4 + spd * 1.5))
+				elseif j.Anim == "Oar" then
+					-- coup de rame : balayage + levée, seulement quand le bateau avance
+					local stroke = clock * 4
+					tf = CFrame.Angles(0, j.Side * math.sin(stroke) * 0.55 * moving, j.Side * (math.cos(stroke) * 0.18 - 0.05) * moving)
+				elseif j.Anim == "Sail" then
+					tf = CFrame.Angles(math.sin(t * 1.3) * 0.02, math.sin(t * 0.9) * (0.04 + 0.06 * moving), 0)
+				elseif j.Anim == "Flag" then
+					tf = CFrame.Angles(0, math.sin(t * 6) * (0.25 + 0.25 * moving), 0)
+				elseif j.Anim == "Wheel" then
+					tf = CFrame.Angles(-yawRate * 2.5, 0, 0)
+				elseif j.Anim == "Radar" then
+					tf = CFrame.Angles(0, clock * 2, 0)
+				end
+				if tf then
+					j.Joint.Transform = tf
+				end
+			end
+			for _, s in ipairs(c.spray) do
+				s.Rate = spd > 8 and spd * 1.2 or 0
+			end
+			if c.wake then
+				c.wake.Rate = spd > 4 and spd * 1.5 or 0
+			end
+		end
 	end
 end
 
@@ -150,6 +233,7 @@ function BoatController.Init(screenGui)
 	buildHud(screenGui)
 	buildSwimButton(screenGui)
 	RunService.Heartbeat:Connect(step)
+	RunService.RenderStepped:Connect(animateBoats)
 end
 
 return BoatController

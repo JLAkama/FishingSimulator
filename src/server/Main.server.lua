@@ -22,7 +22,7 @@ require(Services.MonetizationService).Init()
 
 MapBuilder.Build()
 
-local ORDER = { "ToolService", "FishingService", "ShopService", "ProgressService", "BossService", "BoatService" }
+local ORDER = { "ToolService", "FishingService", "ShopService", "ProgressService", "BossService", "BoatService", "ChestService" }
 for _, name in ipairs(ORDER) do
 	local ok, err = pcall(function()
 		require(Services[name]).Init()

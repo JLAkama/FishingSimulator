@@ -83,6 +83,15 @@ end
 function ProgressService.Init()
 	Remotes.Get("Rebirth").OnServerInvoke = onRebirth
 	Remotes.Get("Travel").OnServerInvoke = onTravel
+	-- tutoriel terminé (ou passé) : on ne le relance plus automatiquement
+	Remotes.Get("CompleteTutorial").OnServerInvoke = function(player)
+		local data = DataService.Get(player)
+		if data then
+			data.TutorialDone = true
+			DataService.MarkDirty(player)
+		end
+		return true
+	end
 	game:GetService("Players").PlayerRemoving:Connect(function(p)
 		lastTravel[p] = nil
 	end)

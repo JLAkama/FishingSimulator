@@ -43,11 +43,33 @@ local function newBuilder(model, hull)
 			p.Transparency = opts.transparency
 		end
 		p.Parent = model
+		if opts.anim then
+			-- pièce animée côté client : articulation Motor6D autour du point "pivot" (repère coque)
+			local pivot = opts.pivot or cf
+			local joint = Instance.new("Motor6D")
+			joint.Name = "AnimJoint"
+			joint.Part0 = hull
+			joint.Part1 = p
+			joint.C0 = pivot
+			joint.C1 = p.CFrame:ToObjectSpace(hull.CFrame * pivot)
+			joint.Parent = p
+			p:SetAttribute("Anim", opts.anim)
+			if opts.side then
+				p:SetAttribute("Side", opts.side)
+			end
+			return p
+		end
 		local w = Instance.new("WeldConstraint")
 		w.Part0 = hull
 		w.Part1 = p
 		w.Parent = p
 		return p
+	end
+	-- hélice : deux pales croisées qui tournent autour de l'axe avant-arrière
+	function b.propeller(pos, size, color)
+		for i = 0, 1 do
+			b.part("Prop", Vector3.new(0.15, size, 0.35), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90 * i)), color or Color3.fromRGB(200, 200, 210), M.Metal, { anim = "Prop", pivot = CFrame.new(pos) })
+		end
 	end
 	function b.seat(name, cf, isDriver)
 		local s = Instance.new(isDriver and "VehicleSeat" or "Seat")
@@ -149,6 +171,28 @@ local function makeHull(model, W, H, L, color, material)
 	e.SpreadAngle = Vector2.new(30, 30)
 	e.Rate = 0
 	e.Parent = wake
+
+	-- gerbes d'écume à la proue (débit réglé par chaque client selon la vitesse)
+	for _, sx in ipairs({ -1, 1 }) do
+		local a = Instance.new("Attachment")
+		a.Name = "SprayPoint"
+		a.CFrame = CFrame.new(sx * W * 0.35, -H / 2 + 0.6, -L * 0.38) * CFrame.Angles(0, sx * math.rad(-60), 0)
+		a.Parent = hull
+		local s = Instance.new("ParticleEmitter")
+		s.Name = "Spray"
+		s.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		s.Color = ColorSequence.new(Color3.fromRGB(230, 245, 255))
+		s.LightEmission = 0.2
+		s.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 0.15) })
+		s.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+		s.Lifetime = NumberRange.new(0.4, 0.7)
+		s.Speed = NumberRange.new(8, 12)
+		s.SpreadAngle = Vector2.new(20, 25)
+		s.Acceleration = Vector3.new(0, -35, 0)
+		s.EmissionDirection = Enum.NormalId.Top
+		s.Rate = 0
+		s.Parent = a
+	end
 	return hull
 end
 
@@ -162,7 +206,7 @@ Builders.Rowboat = function(model)
 	b.sides(W, 1.8, L, H / 2 + 0.6, Color3.fromRGB(190, 70, 55), M.WoodPlanks)
 	b.part("Bench", Vector3.new(W - 1, 0.4, 1.4), CFrame.new(0, H / 2 + 0.6, -1), DARK, M.Wood)
 	for _, sx in ipairs({ -1, 1 }) do
-		b.part("Oar", Vector3.new(0.3, 0.3, 7), CFrame.new(sx * (W / 2 + 1.5), H / 2 + 0.6, 0) * CFrame.Angles(0, sx * 1.2, sx * 0.4), Color3.fromRGB(190, 160, 110), M.Wood)
+		b.part("Oar", Vector3.new(0.3, 0.3, 7), CFrame.new(sx * (W / 2 + 1.5), H / 2 + 0.6, 0) * CFrame.Angles(0, sx * 1.2, sx * 0.4), Color3.fromRGB(190, 160, 110), M.Wood, { anim = "Oar", side = sx, pivot = CFrame.new(sx * (W / 2), H / 2 + 0.8, 0) })
 	end
 	b.seat("DriverSeat", CFrame.new(0, H / 2 + 0.5, 3.5), true)
 	b.seat("Seat1", CFrame.new(0, H / 2 + 0.5, -3.5))
@@ -195,6 +239,7 @@ Builders.FishingBoat = function(model)
 	b.part("Net", Vector3.new(4, 0.6, 3), CFrame.new(-1.5, H / 2 + 0.6, -5), Color3.fromRGB(70, 110, 90), M.Fabric)
 	b.part("Crate", Vector3.new(2, 2, 2), CFrame.new(2.5, H / 2 + 1.3, -6), Color3.fromRGB(175, 135, 85), M.WoodPlanks)
 	b.part("Crane", Vector3.new(0.3, 5, 0.3), CFrame.new(-3, H / 2 + 2.5, -7) * CFrame.Angles(0, 0, 0.4), METAL, M.Metal)
+	b.propeller(Vector3.new(0, -H / 2 + 0.4, L * 0.47), 1.6)
 	b.seat("DriverSeat", CFrame.new(0, H / 2 + 0.8, cz), true)
 	b.seat("Seat1", CFrame.new(-2.5, H / 2 + 0.8, -2))
 	b.seat("Seat2", CFrame.new(2.5, H / 2 + 0.8, -2))
@@ -212,6 +257,8 @@ Builders.Speedboat = function(model)
 	b.part("Nose", Vector3.new(W * 0.7, 0.4, L * 0.3), CFrame.new(0, H / 2 + 1.2, -L * 0.3) * CFrame.Angles(math.rad(-8), 0, 0), WHITE, M.SmoothPlastic, { collide = true })
 	b.part("Windshield", Vector3.new(W - 1, 1.8, 0.2), CFrame.new(0, H / 2 + 2, -1.5) * CFrame.Angles(math.rad(-30), 0, 0), GLASS, M.Glass, { transparency = 0.35 })
 	b.part("Motor", Vector3.new(1.6, 2.4, 1.6), CFrame.new(0, H / 2 + 0.6, L / 2 + 0.3), Color3.fromRGB(30, 30, 35), M.Metal)
+	b.part("MotorLeg", Vector3.new(0.5, 2.4, 0.5), CFrame.new(0, -0.4, L / 2 + 0.4), Color3.fromRGB(30, 30, 35), M.Metal)
+	b.propeller(Vector3.new(0, -H / 2 - 0.2, L / 2 + 0.75), 1.3)
 	b.part("MotorTop", Vector3.new(1.8, 0.6, 1.8), CFrame.new(0, H / 2 + 2, L / 2 + 0.3), red)
 	b.part("Seats", Vector3.new(W - 1.2, 1, 3), CFrame.new(0, H / 2 + 0.5, 3.8), Color3.fromRGB(240, 230, 210), M.Fabric)
 	b.seat("DriverSeat", CFrame.new(-1.3, H / 2 + 0.6, 0.5), true)
@@ -226,10 +273,10 @@ Builders.Sailboat = function(model)
 	b.sides(W, 1, L, H / 2 + 0.6, Color3.fromRGB(40, 70, 130), M.WoodPlanks)
 	b.part("Mast", Vector3.new(0.6, 22, 0.6), CFrame.new(0, H / 2 + 11, -3), DARK, M.Wood)
 	b.part("Boom", Vector3.new(0.4, 0.4, 10), CFrame.new(0, H / 2 + 3, 2), DARK, M.Wood)
-	b.part("Sail", Vector3.new(0.15, 17, 9.5), CFrame.new(0.2, H / 2 + 12, 1.7) * CFrame.Angles(0, math.rad(8), 0), WHITE, M.Fabric)
-	b.part("Jib", Vector3.new(0.15, 14, 6), CFrame.new(0.2, H / 2 + 8, -7.5) * CFrame.Angles(math.rad(25), math.rad(-8), 0), Color3.fromRGB(240, 240, 230), M.Fabric)
+	b.part("Sail", Vector3.new(0.15, 17, 9.5), CFrame.new(0.2, H / 2 + 12, 1.7) * CFrame.Angles(0, math.rad(8), 0), WHITE, M.Fabric, { anim = "Sail", pivot = CFrame.new(0, H / 2 + 12, -3) })
+	b.part("Jib", Vector3.new(0.15, 14, 6), CFrame.new(0.2, H / 2 + 8, -7.5) * CFrame.Angles(math.rad(25), math.rad(-8), 0), Color3.fromRGB(240, 240, 230), M.Fabric, { anim = "Sail", pivot = CFrame.new(0, H / 2 + 8, -3) })
 	b.part("Cabin", Vector3.new(5, 2, 5), CFrame.new(0, H / 2 + 1, 5), Color3.fromRGB(190, 150, 100), M.WoodPlanks, { collide = true })
-	b.part("Flag", Vector3.new(0.1, 1.4, 2.2), CFrame.new(0, H / 2 + 22.5, -2), Color3.fromRGB(60, 120, 220), M.Fabric)
+	b.part("Flag", Vector3.new(0.1, 1.4, 2.2), CFrame.new(0, H / 2 + 22.5, -1.6), Color3.fromRGB(60, 120, 220), M.Fabric, { anim = "Flag", pivot = CFrame.new(0, H / 2 + 22.5, -2.7) })
 	b.seat("DriverSeat", CFrame.new(0, H / 2 + 0.8, 9), true)
 	for i, x in ipairs({ -2.5, 2.5, 0 }) do
 		b.seat("Seat" .. i, CFrame.new(x, H / 2 + 0.8, i == 3 and -6 or 0))
@@ -250,7 +297,7 @@ Builders.PirateShip = function(model)
 		for k, frac in ipairs({ 0.45, 0.8 }) do
 			local sw = W * (k == 1 and 1.3 or 1)
 			b.part("Yard", Vector3.new(sw, 0.5, 0.5), CFrame.new(0, H / 2 + h * frac + 2.5, z), DARK, M.Wood)
-			local sail = b.part("Sail", Vector3.new(sw * 0.92, 6, 0.25), CFrame.new(0, H / 2 + h * frac - 1, z - 0.6), Color3.fromRGB(25, 25, 25), M.Fabric)
+			local sail = b.part("Sail", Vector3.new(sw * 0.92, 6, 0.25), CFrame.new(0, H / 2 + h * frac - 1, z - 0.6), Color3.fromRGB(25, 25, 25), M.Fabric, { anim = "Sail", pivot = CFrame.new(0, H / 2 + h * frac - 1, z) })
 			if k == 1 then
 				local g = Instance.new("SurfaceGui")
 				g.Face = Enum.NormalId.Front
@@ -270,7 +317,7 @@ Builders.PirateShip = function(model)
 			b.part("Cannon", Vector3.new(2.6, 0.9, 0.9), CFrame.new(sx * (W / 2 + 0.6), H / 2 + 1, k * 5), Color3.fromRGB(30, 30, 30), M.Metal, { shape = Enum.PartType.Cylinder })
 		end
 	end
-	b.part("Wheel", Vector3.new(0.4, 2.6, 2.6), CFrame.new(0, H / 2 + 4.2, L * 0.3) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(120, 80, 45), M.Wood, { shape = Enum.PartType.Cylinder })
+	b.part("Wheel", Vector3.new(0.4, 2.6, 2.6), CFrame.new(0, H / 2 + 4.2, L * 0.3) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(120, 80, 45), M.Wood, { shape = Enum.PartType.Cylinder, anim = "Wheel", pivot = CFrame.new(0, H / 2 + 4.2, L * 0.3) * CFrame.Angles(0, math.rad(90), 0) })
 	b.seat("DriverSeat", CFrame.new(0, H / 2 + 3.5, L * 0.36), true)
 	for i, p in ipairs({ { -3, -4 }, { 3, -4 }, { -3, 6 }, { 3, 6 }, { 0, -13 } }) do
 		b.seat("Seat" .. i, CFrame.new(p[1], H / 2 + 0.8, p[2]))
@@ -291,7 +338,9 @@ Builders.Yacht = function(model)
 	b.part("Glass2", Vector3.new(W - 4.8, 1.6, 7.5), CFrame.new(0, H / 2 + 5.8, 5.8), Color3.fromRGB(40, 60, 90), M.Glass, { transparency = 0.2 })
 	b.part("SunDeck", Vector3.new(W - 4, 0.3, 9), CFrame.new(0, H / 2 + 7.1, 6), Color3.fromRGB(200, 165, 120), M.WoodPlanks, { collide = true })
 	b.part("Radar", Vector3.new(0.3, 3, 0.3), CFrame.new(0, H / 2 + 8.7, 8), METAL, M.Metal)
-	b.part("RadarBar", Vector3.new(3, 0.3, 0.5), CFrame.new(0, H / 2 + 10.2, 8), WHITE)
+	b.part("RadarBar", Vector3.new(3, 0.3, 0.5), CFrame.new(0, H / 2 + 10.2, 8), WHITE, nil, { anim = "Radar", pivot = CFrame.new(0, H / 2 + 10.2, 8) })
+	b.propeller(Vector3.new(-2.5, -H / 2 + 0.3, L * 0.47), 1.8)
+	b.propeller(Vector3.new(2.5, -H / 2 + 0.3, L * 0.47), 1.8)
 	b.part("Pool", Vector3.new(5, 0.4, 5), CFrame.new(0, H / 2 + 0.35, -9), Color3.fromRGB(70, 200, 240), M.Glass, { transparency = 0.2 })
 	b.part("Lounger", Vector3.new(2, 0.6, 4), CFrame.new(-4, H / 2 + 0.5, -9), Color3.fromRGB(240, 240, 240), M.Fabric)
 	b.part("Lounger", Vector3.new(2, 0.6, 4), CFrame.new(4, H / 2 + 0.5, -9), Color3.fromRGB(240, 240, 240), M.Fabric)

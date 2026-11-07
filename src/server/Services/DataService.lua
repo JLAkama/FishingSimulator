@@ -39,6 +39,8 @@ local function template()
 		EquippedWeapon = "Knife",
 		Boats = { Rowboat = true },
 		EquippedBoat = "Rowboat",
+		Chests = {}, -- [chestId] = os.time() où le coffre se remplit à nouveau
+		TutorialDone = false,
 		Inventory = {}, -- { { Id = fishId, W = poids } }
 		Index = {}, -- [fishId] = nombre attrapés
 		Boosts = { Luck = 0, Gold = 0, Xp = 0 }, -- os.time() d'expiration

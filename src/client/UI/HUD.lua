@@ -223,6 +223,7 @@ local TILES = {
 	{ "BOUTIQUE", "Robux", Icons.Shop, "🏪", rgb(70, 200, 80) },
 	{ "VOYAGE", "Travel", Icons.Travel, "🧭", rgb(250, 230, 120) },
 	{ "REBIRTH", "Rebirth", Icons.Rebirth, "🔁", rgb(170, 90, 255) },
+	{ "AIDE", "Tutorial", "", "❓", rgb(120, 200, 255) },
 }
 
 local function tile(parent, order, def, openPanel)

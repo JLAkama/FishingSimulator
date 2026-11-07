@@ -27,6 +27,7 @@ MapBuilder.Points = {
 	Spawns = {}, -- [zoneId] = Vector3
 	BossAnchors = {}, -- [zoneId] = Vector3
 	BoatPosts = {}, -- { { Position, Spawn, Dir, Prompt } } panneaux "Appeler mon bateau"
+	Chests = {}, -- { { Id, Zone, Tier, Position, Prompt } } coffres au trésor
 }
 
 local Terrain = workspace.Terrain
@@ -256,6 +257,10 @@ local function collectPoints()
 			if bossZone then
 				MapBuilder.Points.BossAnchors[bossZone] = d.Position
 			end
+			local chestId = d:GetAttribute("ChestId")
+			if chestId then
+				table.insert(MapBuilder.Points.Chests, { Id = chestId, Zone = d:GetAttribute("ChestZone"), Tier = d:GetAttribute("ChestTier"), Position = d.Position, Prompt = d:FindFirstChildOfClass("ProximityPrompt") })
+			end
 			local boatSpawn = d:GetAttribute("BoatSpawn")
 			if boatSpawn then
 				table.insert(MapBuilder.Points.BoatPosts, { Position = d.Position, Spawn = boatSpawn, Dir = d:GetAttribute("BoatDir") or Vector3.new(0, 0, -1), Prompt = d:FindFirstChildOfClass("ProximityPrompt") })
@@ -304,6 +309,7 @@ function MapBuilder.Build()
 			local folder = Build.Folder(zoneId, map)
 			step("Décor " .. zone.Name, function()
 				builder(zone, folder)
+				Landmarks.Chests(zone, folder)
 			end)
 			task.wait()
 		end

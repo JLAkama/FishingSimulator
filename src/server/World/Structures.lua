@@ -123,6 +123,70 @@ function S.Chest(parent, cf)
 	return m
 end
 
+-- Coffre au trésor ouvrable (tier : Common | Rare | Legendary)
+-- Le couvercle s'appelle "Lid" (animé par le client), la base porte le ProximityPrompt
+function S.TreasureChest(parent, cf, tier, id, zoneId, title)
+	local m = Build.Model("TreasureChest", parent)
+	local s = tier == "Legendary" and 1.5 or (tier == "Rare" and 1.2 or 1)
+	local wood = tier == "Legendary" and Color3.fromRGB(70, 35, 90) or (tier == "Rare" and Color3.fromRGB(95, 55, 30) or C.Wood)
+	local metal = tier == "Common" and Color3.fromRGB(110, 110, 115) or C.Gold
+	local glow = tier == "Legendary" and Color3.fromRGB(200, 120, 255) or (tier == "Rare" and Color3.fromRGB(255, 210, 90) or Color3.fromRGB(255, 190, 110))
+	local W, H, D = 4 * s, 2.4 * s, 2.8 * s
+	local lidH = 1 * s
+
+	local base = Build.Box(m, Vector3.new(W, H, D), cf * CFrame.new(0, H / 2, 0), wood, M.WoodPlanks)
+	base.Name = "ChestBase"
+	-- lueur à l'intérieur (visible quand le couvercle s'ouvre)
+	local inner = Build.Box(m, Vector3.new(W - 0.4, 0.3, D - 0.4), cf * CFrame.new(0, H - 0.1, 0), glow, M.Neon, { CanCollide = false, Name = "Glow" })
+	-- pièces d'or qui dépassent
+	for k = 1, 5 do
+		Build.Cyl(m, 0.12, 0.55 * s, cf * CFrame.new((k - 3) * 0.6 * s, H + 0.05, (k % 2 - 0.5) * 0.6) * CFrame.Angles(0, 0, math.rad(90)), C.Gold, M.Metal, { CanCollide = false })
+	end
+	local lid = Build.Box(m, Vector3.new(W + 0.1, lidH, D + 0.1), cf * CFrame.new(0, H + lidH / 2, 0), wood, M.WoodPlanks)
+	lid.Name = "Lid"
+	-- cerclages métalliques
+	for _, x in ipairs({ -W * 0.35, W * 0.35 }) do
+		Build.Box(m, Vector3.new(0.3 * s, H + 0.05, D + 0.12), cf * CFrame.new(x, H / 2, 0), metal, M.Metal)
+		local band = Build.Box(m, Vector3.new(0.3 * s, lidH + 0.05, D + 0.22), cf * CFrame.new(x, H + lidH / 2, 0), metal, M.Metal, { Name = "LidBand" })
+		band:SetAttribute("FollowLid", true)
+	end
+	Build.Box(m, Vector3.new(W + 0.15, 0.25, D + 0.15), cf * CFrame.new(0, H, 0), metal, M.Metal)
+	-- serrure
+	Build.Box(m, Vector3.new(0.7 * s, 0.8 * s, 0.25), cf * CFrame.new(0, H - 0.1, -D / 2 - 0.1), metal, M.Metal)
+	Build.Ball(m, 0.25 * s, (cf * CFrame.new(0, H - 0.2, -D / 2 - 0.25)).Position, Color3.fromRGB(30, 25, 20))
+	if tier ~= "Common" then
+		for _, x in ipairs({ -W * 0.18, W * 0.18 }) do
+			local gem = Build.Ball(m, 0.4 * s, (cf * CFrame.new(x, H + lidH * 0.5, -D / 2 - 0.12)).Position, tier == "Legendary" and Color3.fromRGB(190, 90, 255) or Color3.fromRGB(80, 200, 255), M.Neon)
+			gem.Name = "LidGem"
+			gem:SetAttribute("FollowLid", true)
+		end
+	end
+	local light = Build.Light(inner, glow, tier == "Legendary" and 22 or 12, 1.5)
+	light.Name = "ChestLight"
+	local sparkle = Build.Particles(inner, { Color = glow, Size = 0.3, Rate = tier == "Legendary" and 10 or 4, Life = 1.5, Speed = 1.5 })
+	sparkle.Name = "ChestSparkle"
+	-- coffre légendaire : colonne de lumière visible de loin
+	if tier == "Legendary" then
+		Build.VCyl(m, 60, 2.5, (cf * CFrame.new(0, 30, 0)).Position, glow, M.ForceField, { CanCollide = false, Transparency = 0.4, Name = "LightBeam" })
+		for k = 0, 3 do
+			local a = k * math.pi / 2
+			Nature.Crystals(m, (cf * CFrame.new(math.cos(a) * 4.5, 0, math.sin(a) * 4.5)).X, (cf * CFrame.new(math.cos(a) * 4.5, 0, math.sin(a) * 4.5)).Z, glow, 0.5)
+		end
+	end
+
+	base:SetAttribute("ChestId", id)
+	base:SetAttribute("ChestZone", zoneId)
+	base:SetAttribute("ChestTier", tier)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Ouvrir"
+	prompt.ObjectText = title
+	prompt.HoldDuration = 1
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = base
+	return m, base
+end
+
 ---------------------------------------------------------------- personnages
 local SKINS = { Color3.fromRGB(255, 205, 160), Color3.fromRGB(225, 170, 120), Color3.fromRGB(150, 100, 70) }
 

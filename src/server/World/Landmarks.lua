@@ -505,13 +505,7 @@ function Landmarks.Pirate(zone, f)
 		Build.Sign(flag, Enum.NormalId.Left, "☠", Color3.new(1, 1, 1))
 		Build.Sign(flag, Enum.NormalId.Right, "☠", Color3.new(1, 1, 1))
 	end
-	-- trésors et canons
-	for i = 1, 5 do
-		local x, z = Build.RandomLand(c, 30, zone.IslandRadius * 0.9)
-		if x then
-			S.Chest(f, Build.GroundCF(x, z))
-		end
-	end
+	-- canons (les vrais coffres au trésor sont placés par Landmarks.Chests)
 	for k = 0, 3 do
 		local p = groundPos(c + dir * 80 + right * (k - 1.5) * 18)
 		local cf = CFrame.lookAt(p + UP * 2, p + UP * 2 + dir)
@@ -774,6 +768,29 @@ function Landmarks.Ocean(zones, f, mapSize)
 			Terrain:FillCylinder(CFrame.new(p.X, SEA + 0.5, p.Z), 2, r * 0.7, M.Sand)
 			if R(0, 1) < 0.6 then
 				Nature.Palm(f, p.X + R(-3, 3), p.Z + R(-3, 3))
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------- COFFRES AU TRÉSOR
+-- Place les coffres d'une île (identifiants stables : <Zone>_<Tier>_<n>)
+function Landmarks.Chests(zone, f)
+	local ChestConfig = require(game:GetService("ReplicatedStorage").Shared.Config.Chests)
+	local c, R0 = zone.Center, zone.IslandRadius
+	local folder = Build.Folder("Chests", f)
+	for _, tier in ipairs(ChestConfig.TierOrder) do
+		local info = ChestConfig.Tiers[tier]
+		for n = 1, ChestConfig.PerIsland[tier] do
+			-- le légendaire est caché loin du centre, les autres un peu partout
+			local minD = tier == "Legendary" and R0 * 0.6 or R0 * 0.2
+			local maxD = tier == "Legendary" and R0 * 1.0 or R0 * 0.9
+			local x, z = Build.RandomLand(c, minD, maxD, 40)
+			if x then
+				local g = Vector3.new(x, Build.Ground(x, z), z)
+				local cf = CFrame.lookAt(g, Vector3.new(c.X, g.Y, c.Z)) * CFrame.Angles(0, R(-0.4, 0.4), 0)
+				S.TreasureChest(folder, cf, tier, zone.Id .. "_" .. tier .. "_" .. n, zone.Id, info.Name)
+				Build.Reserve(g, tier == "Legendary" and 10 or 6)
 			end
 		end
 	end

@@ -160,6 +160,28 @@ function BoatService.Init()
 		despawn(player)
 		lastSpawn[player] = nil
 	end)
+
+	-- bateaux sans conducteur : léger balancement sur les vagues (côté serveur)
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			local t = os.clock()
+			for _, boat in pairs(active) do
+				local hull = boat.PrimaryPart
+				local seat = boat:FindFirstChild("DriverSeat")
+				local keep = hull and hull:FindFirstChild("KeepUpright")
+				if keep and seat and not seat.Occupant then
+					local phase = boat:GetAttribute("BoatOwner") or 0
+					local look = hull.CFrame.LookVector
+					local flat = Vector3.new(look.X, 0, look.Z)
+					local yaw = CFrame.lookAt(Vector3.zero, flat.Magnitude > 0.01 and flat.Unit or Vector3.new(0, 0, -1))
+					local roll = math.sin(t * 1.1 + phase) * 0.05
+					local pitch = math.sin(t * 0.8 + phase * 0.5) * 0.035
+					keep.PrimaryAxis = yaw:VectorToWorldSpace(CFrame.Angles(pitch, 0, roll).UpVector)
+				end
+			end
+		end
+	end)
 end
 
 return BoatService
