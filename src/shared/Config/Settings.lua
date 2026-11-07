@@ -15,4 +15,17 @@ return {
 	StudioFreePurchases = true,
 
 	TravelCooldown = 3,
+
+	-- Course (Shift / bouton mobile / L3 manette)
+	Sprint = {
+		WalkSpeed = 16, -- vitesse normale
+		RunSpeed = 30, -- vitesse en courant
+		MaxStamina = 100,
+		Drain = 18, -- endurance consommée par seconde de course
+		Regen = 22, -- endurance récupérée par seconde
+		RegenDelay = 1, -- délai avant la récupération (s)
+		MinToStart = 15, -- endurance minimale pour (re)commencer à courir
+		Fov = 70, -- champ de vision normal
+		RunFov = 82, -- champ de vision en courant
+	},
 }

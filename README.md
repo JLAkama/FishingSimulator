@@ -22,6 +22,7 @@ Le projet est organisé pour **[Rojo](https://rojo.space)** : tout le code Luau 
 | **Rebirth** | Remet niveau / gold / cannes / appâts à zéro → +50 % gold, +10 % chance, +25 % dégâts par rebirth |
 | **Boutique Robux** | Boosts Chance ×2, Gold ×2, XP ×2 (15 min / 1 h), sac de gold, passes permanents (Chance ×2, Gold ×2, Grand Sac) |
 | **Bateaux** | 6 bateaux pilotables (Barque, Bateau de Pêche, Hors-bord, Voilier, Navire Pirate, Yacht de Luxe) achetés au **Chantier Naval** du port, appelés depuis les panneaux 🚤 des pontons (ou le bouton 🚤 Bateau). Conduite ZQSD / WASD / flèches / joystick, places passagers, sillage, on peut pêcher depuis le bateau |
+| **Course** | Maintenir **Shift** (PC), bouton **Courir** (mobile) ou **L3** (manette) : vitesse 16 → 30, barre d'endurance ⚡ qui se vide et se recharge, champ de vision élargi et poussière sous les pieds. Réglages dans `Settings.Sprint` |
 | **Animations** | Poissons qui nagent (ondulation tête → queue) et attaquent (recul + morsure) : boss, poissons d'ambiance qui nagent et sautent hors de l'eau autour du joueur, poisson qui se débat quand on le pêche |
 | **Autres** | Index des poissons, voyage entre îles, sauvegarde DataStore, leaderboard |
 
