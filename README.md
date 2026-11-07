@@ -123,6 +123,29 @@ Style **low-poly Roblox à facettes** (planche « Reference 3D Roblox Low-Poly �
 
 ---
 
+## 🎮 Console et manette
+
+Le jeu se joue à la manette (Xbox, PlayStation, manette sur PC) :
+
+| Action | Manette |
+|---|---|
+| Changer d'outil (canne / arme) | **L1 / R1** |
+| Lancer la ligne / attaquer | **R2** (vise le centre de l'écran, sinon l'eau devant le personnage) |
+| Mini-jeu (faire monter l'hameçon) | maintenir **A** ou **R2** |
+| Courir | **L3** |
+| Parler aux PNJ / ouvrir un coffre / appeler le bateau au ponton | **X** |
+| Appeler son bateau en nageant | **Y** |
+| Conduire le bateau / descendre | joystick gauche / **A** |
+| Sac • Cannes • Bateaux • Voyage | croix **↑ → ↓ ←** |
+| Naviguer dans le menu de tuiles | **View / Share**, puis croix + **A** |
+| Fermer une fenêtre | **B** |
+
+Les fenêtres sélectionnent automatiquement leur premier bouton et les textes (tuto, mini-jeu, bateau) s'adaptent à la manette, au tactile ou au clavier. Un aide-mémoire des boutons s'affiche en bas à gauche à la manette.
+
+> **Publier sur console** : dans Studio, *Game Settings* → coche l'appareil **Console** et remplis le **questionnaire de maturité** du contenu (Creator Dashboard), sinon le jeu n'apparaît pas sur Xbox / PlayStation.
+
+---
+
 ## 🎨 Interface (icônes)
 
 Style des planches *Icônes d'interface* et *Stats & monnaies* : badge de **niveau** doré + barre d'**XP** dégradée, pilule d'**or** avec bouton **+** (boutique), tuiles carrées à bordure colorée (**Sac, Poissons, Cannes, Bateaux, Boutique, Voyage, Rebirth**).

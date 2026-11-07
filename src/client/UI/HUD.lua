@@ -18,6 +18,7 @@ local UIKit = require(script.Parent.UIKit)
 local DataController = require(script.Parent.Parent.Controllers.DataController)
 
 local HUD = {}
+HUD.Tiles = {} -- boutons du menu (pour la navigation à la manette)
 
 local player = Players.LocalPlayer
 local C = UIKit.Colors
@@ -243,6 +244,7 @@ local function tile(parent, order, def, openPanel)
 		AutoButtonColor = false,
 		Parent = cell,
 	}, { UIKit.Corner(14) })
+	table.insert(HUD.Tiles, button)
 	local hasImage = iconId and iconId ~= ""
 	if hasImage then
 		-- l'image contient déjà sa bordure et son fond

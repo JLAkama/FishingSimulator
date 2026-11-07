@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Rarities = require(ReplicatedStorage:WaitForChild("Shared").Config.Rarities)
 local UIKit = require(script.Parent.UIKit)
+local InputMode = require(script.Parent.Parent.Controllers.InputMode)
 
 local Minigame = {}
 
@@ -108,7 +109,7 @@ function Minigame.Run(params, rarityId, shouldCancel)
 		Size = UDim2.new(1, -12, 0, 36),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
-		Text = "Maintiens clic / Espace pour monter",
+		Text = InputMode.Text({ Keyboard = "Maintiens clic / Espace pour monter", Gamepad = "Maintiens A ou R2 pour monter", Touch = "Garde le doigt appuyé pour monter" }),
 		TextColor3 = C.Sub,
 		Parent = root,
 	}, { UIKit.TextSize(14) })

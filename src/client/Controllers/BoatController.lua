@@ -12,6 +12,7 @@ local UIKit = require(script.Parent.Parent.UI.UIKit)
 local Notifications = require(script.Parent.Parent.UI.Notifications)
 local Remotes = require(Shared.Remotes)
 local SoundPlayer = require(script.Parent.SoundPlayer)
+local InputMode = require(script.Parent.InputMode)
 
 local BoatController = {}
 
@@ -45,7 +46,8 @@ local function buildHud(screenGui)
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
 		TextColor3 = UIKit.Colors.Sub,
-		Text = "Avancer / Tourner : ZQSD • WASD • flèches   |   Espace : descendre",
+		Name = "Controls",
+		Text = "",
 		Parent = hud,
 	}, { UIKit.TextSize(14) })
 end
@@ -108,6 +110,11 @@ local function step(dt)
 	if hud then
 		hud.Visible = true
 		hud.Speed.Text = string.format("⛵ %s   %d nœuds", cfg.Name, math.floor(math.abs(speed) * 0.6))
+		hud.Controls.Text = InputMode.Text({
+			Keyboard = "Avancer / Tourner : ZQSD • WASD • flèches   |   Espace : descendre",
+			Gamepad = "Joystick gauche : naviguer   |   R2 : pêcher   |   A : descendre",
+			Touch = "Joystick : naviguer   |   Saut : descendre",
+		})
 	end
 end
 
@@ -274,9 +281,10 @@ local function buildSwimButton(screenGui)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		button.Visible = humanoid ~= nil and humanoid:GetState() == Enum.HumanoidStateType.Swimming and not humanoid.SeatPart
+		button.Text = InputMode.Text({ Keyboard = "🚤 Appeler mon bateau  [B]", Gamepad = "🚤 Appeler mon bateau  [Y]", Touch = "🚤 Appeler mon bateau" })
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.B and button.Visible then
+		if not processed and (input.KeyCode == Enum.KeyCode.B or input.KeyCode == Enum.KeyCode.ButtonY) and button.Visible then
 			callBoat()
 		end
 	end)

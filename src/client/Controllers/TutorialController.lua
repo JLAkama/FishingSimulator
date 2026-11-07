@@ -14,6 +14,8 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared").Remotes)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
 local DataController = require(script.Parent.DataController)
 local FishingController = require(script.Parent.FishingController)
+local InputMode = require(script.Parent.InputMode)
+local GuiService = game:GetService("GuiService")
 
 local TutorialController = {}
 
@@ -83,12 +85,20 @@ local STEPS = {
 	},
 	{
 		Title = "Équipe ta canne",
-		Text = "Appuie sur 1 (ou touche la canne dans ta barre d'outils, en bas) pour la prendre en main.",
+		Text = {
+			Keyboard = "Appuie sur 1 (ou clique sur la canne dans ta barre d'outils, en bas) pour la prendre en main.",
+			Gamepad = "Appuie sur L1 ou R1 pour prendre ta canne en main.",
+			Touch = "Touche la canne dans ta barre d'outils, en bas, pour la prendre en main.",
+		},
 		Done = equippedRod,
 	},
 	{
 		Title = "Lance ta ligne",
-		Text = "Approche-toi de l'eau (suis la flèche jusqu'à un ponton) puis clique sur l'eau pour lancer.",
+		Text = {
+			Keyboard = "Approche-toi de l'eau (suis la flèche jusqu'à un ponton) puis clique sur l'eau pour lancer.",
+			Gamepad = "Approche-toi de l'eau (suis la flèche jusqu'à un ponton), tourne la caméra vers l'eau et appuie sur R2 pour lancer.",
+			Touch = "Approche-toi de l'eau (suis la flèche jusqu'à un ponton), tourne-toi vers l'eau et touche l'écran pour lancer.",
+		},
 		Target = nearestDock,
 		Done = function()
 			return FishingController.IsBusy()
@@ -96,14 +106,22 @@ local STEPS = {
 	},
 	{
 		Title = "Ferre le poisson !",
-		Text = "Quand le ❗ apparaît, MAINTIENS le clic (ou Espace) pour faire monter l'hameçon 🪝. Garde-le dans la barre verte jusqu'à remplir la jauge. Relance si le poisson s'échappe !",
+		Text = {
+			Keyboard = "Quand le ❗ apparaît, MAINTIENS le clic (ou Espace) pour faire monter l'hameçon 🪝. Garde-le dans la barre verte jusqu'à remplir la jauge. Relance si le poisson s'échappe !",
+			Gamepad = "Quand le ❗ apparaît, MAINTIENS A (ou R2) pour faire monter l'hameçon 🪝. Garde-le dans la barre verte jusqu'à remplir la jauge. Relance si le poisson s'échappe !",
+			Touch = "Quand le ❗ apparaît, GARDE le doigt appuyé pour faire monter l'hameçon 🪝. Garde-le dans la barre verte jusqu'à remplir la jauge. Relance si le poisson s'échappe !",
+		},
 		Done = function(data)
 			return data.Stats.Caught > baseline.Caught
 		end,
 	},
 	{
 		Title = "Vends ta prise 💰",
-		Text = "Suis la flèche jusqu'au Vendeur de Poissons, parle-lui et clique sur « Tout vendre ».",
+		Text = {
+			Keyboard = "Suis la flèche jusqu'au Vendeur de Poissons, parle-lui (E) et clique sur « Tout vendre ».",
+			Gamepad = "Suis la flèche jusqu'au Vendeur de Poissons, parle-lui (X) et choisis « Tout vendre » avec A.",
+			Touch = "Suis la flèche jusqu'au Vendeur de Poissons, parle-lui et touche « Tout vendre ».",
+		},
 		Target = function()
 			return findShop("Sell")
 		end,
@@ -121,7 +139,7 @@ local STEPS = {
 	},
 	{
 		Title = "Explore le monde 🗺️",
-		Text = "Monte de niveau pour débloquer les îles. Voyage avec le Capitaine du Port ou avec ton bateau 🚤 (touche B quand tu nages), combats les boss ⚔️ et ouvre les coffres au trésor ✨. Bonne pêche !",
+		Text = "Monte de niveau pour débloquer les îles. Voyage avec le Capitaine du Port ou avec ton bateau 🚤 (touche B quand tu nages, Y à la manette), combats les boss ⚔️ et ouvre les coffres au trésor ✨. Bonne pêche !",
 		Manual = "Terminer",
 	},
 }
@@ -290,12 +308,18 @@ local function showStep()
 	}
 	ui.Step.Text = "TUTO • ÉTAPE " .. index .. "/" .. #STEPS
 	ui.Title.Text = step.Title
-	ui.Text.Text = step.Text
+	ui.Text.Text = type(step.Text) == "table" and InputMode.Text(step.Text) or step.Text
 	ui.Next.Visible = step.Manual ~= nil
 	ui.Next.Text = step.Manual or "Suivant"
 	ui.Hint.Visible = step.Manual == nil
 	ui.Skip.Visible = index < #STEPS
 	ui.Frame.Visible = true
+	-- à la manette : le bouton « Suivant » est sélectionné (A pour valider)
+	if InputMode.IsGamepad() and step.Manual then
+		GuiService.SelectedObject = ui.Next
+	elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(ui.Frame) then
+		GuiService.SelectedObject = nil
+	end
 	-- petite apparition
 	local scale = ui.Frame:FindFirstChildOfClass("UIScale") or Instance.new("UIScale", ui.Frame)
 	scale.Scale = 0.85
@@ -324,6 +348,9 @@ end
 function TutorialController.Finish()
 	running = false
 	ui.Frame.Visible = false
+	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(ui.Frame) then
+		GuiService.SelectedObject = nil
+	end
 	clearWaypoint()
 	task.spawn(function()
 		pcall(function()

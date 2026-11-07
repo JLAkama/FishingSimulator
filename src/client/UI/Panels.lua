@@ -20,11 +20,13 @@ local Remotes = require(Shared.Remotes)
 local UIKit = require(script.Parent.UIKit)
 local Notifications = require(script.Parent.Notifications)
 local DataController = require(script.Parent.Parent.Controllers.DataController)
+local InputMode = require(script.Parent.Parent.Controllers.InputMode)
+local GuiService = game:GetService("GuiService")
 
 local Panels = {}
 
 local C = UIKit.Colors
-local window, titleLabel, content
+local window, titleLabel, content, closeButton
 local current
 
 local TITLES = {
@@ -144,6 +146,7 @@ local function row(order, opts)
 			Text = b.Text,
 			BackgroundColor3 = enabled and (b.Color or C.Accent) or C.Gray,
 			Active = enabled,
+			Selectable = enabled,
 			MaxText = 18,
 			Parent = frame,
 		}, function()
@@ -510,7 +513,7 @@ function Panels.Init(screenGui)
 		Parent = window,
 	}, { UIKit.TextStroke(2), UIKit.TextSize(32) })
 
-	UIKit.Button({
+	closeButton = UIKit.Button({
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 10),
 		Size = UDim2.fromOffset(40, 40),
@@ -538,14 +541,56 @@ function Panels.Init(screenGui)
 	end)
 end
 
+---------------------------------------------------------------- manette (console)
+-- boutons de la fenêtre, de haut en bas puis de gauche à droite
+local function panelButtons()
+	local list = {}
+	for _, d in ipairs(content:GetDescendants()) do
+		if d:IsA("GuiButton") and d.Visible and d.Selectable then
+			table.insert(list, d)
+		end
+	end
+	table.sort(list, function(a, b)
+		if math.abs(a.AbsolutePosition.Y - b.AbsolutePosition.Y) > 4 then
+			return a.AbsolutePosition.Y < b.AbsolutePosition.Y
+		end
+		return a.AbsolutePosition.X < b.AbsolutePosition.X
+	end)
+	return list
+end
+
+local function selectedIndex()
+	local sel = GuiService.SelectedObject
+	if not sel or not sel:IsDescendantOf(content) then
+		return nil
+	end
+	return table.find(panelButtons(), sel)
+end
+
+-- sélectionne un bouton (après la mise en page) pour naviguer à la croix directionnelle
+local function selectButton(index)
+	task.defer(function()
+		task.wait()
+		if not window.Visible then
+			return
+		end
+		local buttons = panelButtons()
+		GuiService.SelectedObject = buttons[math.clamp(index or 1, 1, math.max(#buttons, 1))] or closeButton
+	end)
+end
+
 function Panels.Refresh()
 	if not current or not DataController.Data then
 		return
 	end
+	local keep = selectedIndex()
 	local scroll = content.CanvasPosition
 	UIKit.Clear(content)
 	Builders[current]()
 	content.CanvasPosition = scroll
+	if keep then
+		selectButton(keep)
+	end
 end
 
 function Panels.Open(name)
@@ -565,11 +610,18 @@ function Panels.Open(name)
 	content.CanvasPosition = Vector2.zero
 	window.Visible = true
 	Panels.Refresh()
+	if InputMode.IsGamepad() then
+		selectButton(1)
+	end
 end
 
 function Panels.Close()
 	current = nil
 	window.Visible = false
+	local sel = GuiService.SelectedObject
+	if sel and sel:IsDescendantOf(window) then
+		GuiService.SelectedObject = nil
+	end
 end
 
 function Panels.IsOpen()

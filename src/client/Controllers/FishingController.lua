@@ -15,6 +15,7 @@ local Minigame = require(script.Parent.Parent.UI.Minigame)
 local DataController = require(script.Parent.DataController)
 local Effects = require(script.Parent.Effects)
 local SoundPlayer = require(script.Parent.SoundPlayer)
+local InputMode = require(script.Parent.InputMode)
 
 local FishingController = {}
 
@@ -46,7 +47,10 @@ local function freeze(on)
 	end
 end
 
--- Trouve le point d'eau visé (souris sur PC, devant le joueur sur mobile)
+-- Trouve le point d'eau visé :
+--   PC          : là où pointe la souris
+--   console     : le centre de l'écran (la caméra), sinon devant le personnage
+--   mobile      : devant le personnage
 local function findWaterTarget(range)
 	local root = getRoot()
 	if not root then
@@ -54,28 +58,63 @@ local function findWaterTarget(range)
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { player.Character, workspace:FindFirstChild("ClientEffects") }
+	params.FilterDescendantsInstances = { player.Character, workspace:FindFirstChild("ClientEffects"), workspace:FindFirstChild("AmbientFish") }
 	params.IgnoreWater = false
 
-	local origin, direction
-	if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
-		local ahead = root.Position + root.CFrame.LookVector * range * 0.7
-		origin, direction = ahead + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0)
-	else
-		local mouse = UserInputService:GetMouseLocation()
-		local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
-		origin, direction = ray.Origin, ray.Direction * 1000
+	local function waterAt(origin, direction)
+		local result = workspace:Raycast(origin, direction, params)
+		if result and result.Material == Enum.Material.Water then
+			local pos = result.Position
+			local flat = Vector3.new(pos.X - root.Position.X, 0, pos.Z - root.Position.Z).Magnitude
+			return Vector3.new(pos.X, Settings.SeaLevel, pos.Z), flat
+		end
+		return nil
 	end
-	local result = workspace:Raycast(origin, direction, params)
-	if not result or result.Material ~= Enum.Material.Water then
+
+	-- vise devant le personnage (du plus loin au plus près) jusqu'à trouver de l'eau
+	local function aheadTarget(dirSource)
+		local look = Vector3.new(dirSource.X, 0, dirSource.Z)
+		look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, -1)
+		for d = range * 0.7, 6, -6 do
+			local p = root.Position + look * d
+			local pos = waterAt(p + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0))
+			if pos then
+				return pos
+			end
+		end
+		return nil
+	end
+
+	if InputMode.IsGamepad() then
+		local vp = camera.ViewportSize
+		local ray = camera:ViewportPointToRay(vp.X / 2, vp.Y / 2)
+		local pos, flat = waterAt(ray.Origin, ray.Direction * 1000)
+		if pos and flat <= range then
+			return pos
+		end
+		local ahead = aheadTarget(camera.CFrame.LookVector) or aheadTarget(root.CFrame.LookVector)
+		if ahead then
+			return ahead
+		end
+		return nil, "Tourne-toi vers l'eau pour lancer !"
+	elseif InputMode.IsTouch() or not UserInputService.MouseEnabled then
+		local ahead = aheadTarget(root.CFrame.LookVector)
+		if ahead then
+			return ahead
+		end
+		return nil, "Tourne-toi vers l'eau pour lancer !"
+	end
+
+	local mouse = UserInputService:GetMouseLocation()
+	local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+	local pos, flat = waterAt(ray.Origin, ray.Direction * 1000)
+	if not pos then
 		return nil, "Vise l'eau pour lancer !"
 	end
-	local pos = result.Position
-	local flat = Vector3.new(pos.X - root.Position.X, 0, pos.Z - root.Position.Z).Magnitude
 	if flat > range then
 		return nil, "Trop loin ! (portée " .. range .. ")"
 	end
-	return Vector3.new(pos.X, Settings.SeaLevel, pos.Z)
+	return pos
 end
 
 function FishingController.Cancel()

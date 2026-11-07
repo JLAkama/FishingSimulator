@@ -14,6 +14,7 @@ local BoatController = require(Client.Controllers.BoatController)
 local SprintController = require(Client.Controllers.SprintController)
 local ChestController = require(Client.Controllers.ChestController)
 local TutorialController = require(Client.Controllers.TutorialController)
+local GamepadController = require(Client.Controllers.GamepadController)
 local Notifications = require(Client.UI.Notifications)
 local HUD = require(Client.UI.HUD)
 local Panels = require(Client.UI.Panels)
@@ -83,7 +84,7 @@ DataController.Init()
 Notifications.Init(screenGui)
 Minigame.Init(screenGui)
 Panels.Init(screenGui)
-HUD.Init(screenGui, function(name)
+local function openPanel(name)
 	if name == "Tutorial" then
 		TutorialController.Start()
 		return
@@ -98,7 +99,9 @@ HUD.Init(screenGui, function(name)
 		return
 	end
 	Panels.Open(name)
-end)
+end
+HUD.Init(screenGui, openPanel)
+GamepadController.Init(screenGui, openPanel)
 BoatController.Init(screenGui)
 SprintController.Init(screenGui)
 ChestController.Init()
