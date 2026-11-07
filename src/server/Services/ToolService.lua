@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = ReplicatedStorage:WaitForChild("Shared").Config
 local Rods = require(Config.Rods)
 local Weapons = require(Config.Weapons)
+local RodFactory = require(ReplicatedStorage.Shared.Util.RodFactory)
 
 local DataService = require(script.Parent.DataService)
 
@@ -32,7 +33,7 @@ end
 -- Canne : tige le long de -Z, tenue par l'extrémité arrière, inclinée vers le haut
 function ToolService.BuildRod(rodId)
 	local cfg = Rods.Get(rodId)
-	local length = 7
+	local length = RodFactory.Length
 	local tool = Instance.new("Tool")
 	tool.Name = cfg.Name
 	tool.CanBeDropped = false
@@ -40,27 +41,15 @@ function ToolService.BuildRod(rodId)
 	tool:SetAttribute("ToolType", "Rod")
 	tool:SetAttribute("ItemId", cfg.Id)
 
-	local handle = makePart("Handle", Vector3.new(0.22, 0.22, length), cfg.Color)
-	handle.CFrame = CFrame.new()
-	handle.Parent = tool
+	-- design low-poly (RodFactory) : on déplace toutes ses pièces dans le Tool
+	local model = RodFactory.Build(cfg.Id)
+	for _, child in ipairs(model:GetChildren()) do
+		child.Parent = tool
+	end
+	model:Destroy()
 
-	local grip = makePart("Grip", Vector3.new(0.32, 0.32, 1.4), Color3.fromRGB(40, 40, 40), Enum.Material.Fabric)
-	grip.CFrame = CFrame.new(0, 0, length / 2 - 0.7)
-	grip.Parent = tool
-	weld(handle, grip)
-
-	local reel = makePart("Reel", Vector3.new(0.3, 0.6, 0.6), Color3.fromRGB(200, 200, 210), Enum.Material.Metal)
-	reel.Shape = Enum.PartType.Cylinder
-	reel.CFrame = CFrame.new(0.25, -0.25, length / 2 - 1.8)
-	reel.Parent = tool
-	weld(handle, reel)
-
-	local tip = Instance.new("Attachment")
-	tip.Name = "RodTip"
-	tip.Position = Vector3.new(0, 0, -length / 2)
-	tip.Parent = handle
-
-	tool.Grip = CFrame.new(0, 0, length / 2 - 0.6) * CFrame.Angles(math.rad(-35), 0, 0)
+	-- tenue par la poignée (près du talon), inclinée vers le haut
+	tool.Grip = CFrame.new(0, 0, length / 2 - 0.9) * CFrame.Angles(math.rad(-35), 0, 0)
 	return tool
 end
 

@@ -13,6 +13,7 @@ local Rarities = require(Config.Rarities)
 local Progression = require(Config.Progression)
 local Monetization = require(Config.Monetization)
 local Format = require(Shared.Util.Format)
+local RodFactory = require(Shared.Util.RodFactory)
 local Remotes = require(Shared.Remotes)
 
 local UIKit = require(script.Parent.UIKit)
@@ -67,9 +68,36 @@ local function textRow(order, text, color, height)
 end
 
 -- opts = { Title, TitleColor, Sub, Buttons = { { Text, Color, Enabled, OnClick } } }
+-- Aperçu 3D d'un modèle (ex. canne) dans un ViewportFrame
+local function preview(frame, model, height)
+	local vp = UIKit.new("ViewportFrame", {
+		Position = UDim2.fromOffset(14, 5),
+		Size = UDim2.fromOffset(150, height - 10),
+		BackgroundColor3 = Color3.fromRGB(14, 22, 38),
+		Ambient = Color3.fromRGB(170, 170, 185),
+		LightColor = Color3.fromRGB(255, 255, 255),
+		LightDirection = Vector3.new(-1, -1, -0.5),
+		Parent = frame,
+	}, { UIKit.Corner(6) })
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		end
+	end
+	model:PivotTo(CFrame.Angles(0, math.rad(90), math.rad(18)))
+	model.Parent = vp
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, 0.4, 10.5), Vector3.new(0, 0, 0))
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	return 170
+end
+
 local function row(order, opts)
+	local height = opts.Preview and 80 or 58
 	local frame = UIKit.new("Frame", {
-		Size = UDim2.new(1, 0, 0, 58),
+		Size = UDim2.new(1, 0, 0, height),
 		BackgroundColor3 = C.Row,
 		LayoutOrder = order,
 		Parent = content,
@@ -77,11 +105,19 @@ local function row(order, opts)
 	if opts.Accent then
 		UIKit.new("Frame", { Size = UDim2.new(0, 5, 1, -12), Position = UDim2.fromOffset(4, 6), BackgroundColor3 = opts.Accent, Parent = frame }, { UIKit.Corner(3) })
 	end
+	local left = 16
+	if opts.Preview then
+		local ok, model = pcall(opts.Preview)
+		if ok and model then
+			left = preview(frame, model, height)
+		end
+	end
+	local textTop = opts.Preview and 14 or 6
 	local buttons = opts.Buttons or {}
 	local buttonsWidth = #buttons * 128
 	UIKit.new("TextLabel", {
-		Position = UDim2.fromOffset(16, 6),
-		Size = UDim2.new(1, -buttonsWidth - 24, 0, 24),
+		Position = UDim2.fromOffset(left, textTop),
+		Size = UDim2.new(1, -buttonsWidth - left - 8, 0, 24),
 		BackgroundTransparency = 1,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = opts.Title,
@@ -89,8 +125,8 @@ local function row(order, opts)
 		Parent = frame,
 	}, { UIKit.TextStroke(1), UIKit.TextSize(22) })
 	UIKit.new("TextLabel", {
-		Position = UDim2.fromOffset(16, 32),
-		Size = UDim2.new(1, -buttonsWidth - 24, 0, 18),
+		Position = UDim2.fromOffset(left, textTop + 26),
+		Size = UDim2.new(1, -buttonsWidth - left - 8, 0, 18),
 		BackgroundTransparency = 1,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Font = Enum.Font.Gotham,
@@ -129,7 +165,8 @@ local function priceButton(data, price, onClick)
 end
 
 ---------------------------------------------------------------- boutiques d'équipement
-local function equipmentShop(catalog, ownedKey, equipKey, buyRemote, equipRemote, describe)
+-- extra(item) peut renvoyer { TitleColor, Accent, Preview } pour personnaliser la ligne
+local function equipmentShop(catalog, ownedKey, equipKey, buyRemote, equipRemote, describe, extra)
 	local data = DataController.Data
 	for i, id in ipairs(catalog.Order) do
 		local item = catalog.List[id]
@@ -148,11 +185,13 @@ local function equipmentShop(catalog, ownedKey, equipKey, buyRemote, equipRemote
 		else
 			button = { Text = "🔒 Niv. " .. item.Level, Color = C.Gray, Enabled = false }
 		end
+		local x = extra and extra(item) or {}
 		row(i, {
 			Title = item.Name,
-			TitleColor = item.Color:Lerp(Color3.new(1, 1, 1), 0.35),
-			Accent = item.Color,
+			TitleColor = x.TitleColor or item.Color:Lerp(Color3.new(1, 1, 1), 0.35),
+			Accent = x.Accent or item.Color,
 			Sub = describe(item),
+			Preview = x.Preview,
 			Buttons = { button },
 		})
 	end
@@ -162,11 +201,33 @@ local Builders = {}
 
 Builders.Rods = function()
 	equipmentShop(Rods, "Rods", "EquippedRod", "BuyRod", "EquipRod", function(rod)
-		return string.format("Puissance %s • Chance %s • Portée %d • Niv. %d", Format.Mult(rod.Power), Format.Mult(rod.Luck), rod.CastRange, rod.Level)
+		local tier = Rods.Tiers[rod.Tier]
+		return string.format("%s • Puissance %s • Chance %s • Portée %d • Niv. %d", tier and tier.Name or "", Format.Mult(rod.Power), Format.Mult(rod.Luck), rod.CastRange, rod.Level)
+	end, function(rod)
+		local tier = Rods.Tiers[rod.Tier]
+		return {
+			TitleColor = tier and tier.Color,
+			Accent = tier and tier.Color,
+			Preview = function()
+				return RodFactory.Build(rod.Id)
+			end,
+		}
 	end)
 end
 
 Builders.Boats = function()
+	row(0, {
+		Title = "⚓ Appeler mon bateau",
+		TitleColor = C.Gold,
+		Accent = C.Accent,
+		Sub = "Sur un ponton, près d'un panneau 🚤 • achat au Chantier Naval du port",
+		Buttons = { { Text = "Appeler", Color = C.Accent, OnClick = function()
+			local res = call("SpawnBoat")
+			if res and res.ok then
+				Panels.Close()
+			end
+		end } },
+	})
 	equipmentShop(Boats, "Boats", "EquippedBoat", "BuyBoat", "EquipBoat", function(b)
 		return string.format("Vitesse %d • %d places • Niv. %d  (appel : panneau 🚤 sur les pontons)", b.Speed, b.Seats, b.Level)
 	end)

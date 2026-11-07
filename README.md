@@ -11,7 +11,7 @@ Le projet est organisé pour **[Rojo](https://rojo.space)** : tout le code Luau 
 | Système | Détails |
 |---|---|
 | **Pêche** | Clic sur l'eau → bouchon → touche (`!`) → mini-jeu : garder l'hameçon 🪝 dans la **barre verte mobile** qui oscille de haut en bas jusqu'à remplir la jauge |
-| **Cannes à pêche** | 10 cannes (Bambou → Infini) : *Puissance* (mini-jeu plus facile), *Chance*, *Portée*, vitesse de touche. Débloquées par **niveau** puis achetées en gold |
+| **Cannes à pêche** | 10 cannes en 5 designs low-poly (planche « Fishing Rod Progression ») : **Branche de bois** (Commun), **Steampunk** (Rare), **Glace** (Épique), **Magma volcanique** (Légendaire), **Céleste cosmique** (Mythique), avec lumières, particules et aperçu 3D dans la boutique. Stats : *Puissance* (mini-jeu plus facile), *Chance*, *Portée*, vitesse de touche. Débloquées par **niveau** puis achetées en gold |
 | **Raretés** | Commun, Peu commun, Rare, Épique, Légendaire, Mythique, Secret (+ Trophées de boss) |
 | **Poissons** | 64 poissons (8 par zone) + 6 trophées de boss. Donnent de l'**XP** (à la prise) et du **gold** (à la vente) |
 | **Zones** | Île Principale, Grand Océan, Île de la Jungle (niv. 5), Île Désertique (15), Île Gobelin / Pirate (30), Île Enneigée (50), Île Volcanique (75), Île des Abysses (100). Chaque zone augmente la difficulté de la pêche **et du boss** |
@@ -120,6 +120,28 @@ Style **low-poly Roblox à facettes** (planche « Reference 3D Roblox Low-Poly �
 
 ---
 
+## 🎨 Interface (icônes)
+
+Style des planches *Icônes d'interface* et *Stats & monnaies* : badge de **niveau** doré + barre d'**XP** dégradée, pilule d'**or** avec bouton **+** (boutique), tuiles carrées à bordure colorée (**Sac, Poissons, Cannes, Bateaux, Boutique, Voyage, Rebirth**).
+
+![Icônes](assets/ui/icons/_planche.png)
+
+Les icônes sont découpées depuis `assets/ui/source/` dans `assets/ui/icons/` :
+
+```bash
+"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --python assets/ui/slice_icons.py
+```
+
+Pour les afficher en jeu (une image Roblox doit être importée pour avoir un ID) :
+
+1. Studio → **Asset Manager** → **Bulk Import** → sélectionne les PNG de `assets/ui/icons/`
+2. Clic droit sur chaque image → **Copy Asset ID**
+3. Colle les IDs dans `src/shared/Config/UIIcons.lua` (ex. `Backpack = "rbxassetid://123456"`)
+
+Tant qu'un ID est vide, la tuile est dessinée en interface Roblox (même style, emoji à la place de l'image). Les icônes *Quêtes, Talents, Clan, Paramètres* et le badge *Gemmes* sont découpés mais pas encore utilisés (fonctionnalités à venir).
+
+---
+
 ## 🚀 Installation
 
 1. Installe [Aftman](https://github.com/LPGhatguy/aftman), puis dans le dossier du projet :
@@ -161,11 +183,13 @@ src/
 │   │   ├── Bosses.lua           boss poissons
 │   │   ├── Progression.lua      XP par niveau, rebirth, paramètres du mini-jeu
 │   │   ├── Monetization.lua     produits Robux et game passes
-│   │   └── Boats.lua            bateaux pilotables
+│   │   ├── Boats.lua            bateaux pilotables
+│   │   └── UIIcons.lua          IDs des icônes d'interface
 │   ├── Util/
 │   │   ├── Format.lua           1.2K, 3.5M, minuteurs...
 │   │   ├── FishModelFactory.lua modèles de poissons (importés ou de secours)
 │   │   ├── FishAnimator.lua     nage + attaque (os ou segments)
+│   │   ├── RodFactory.lua       designs des cannes à pêche
 │   │   └── BossPath.lua         trajectoire des boss (serveur + client)
 │   └── Remotes.lua              RemoteEvents / RemoteFunctions
 ├── server/                      → ServerScriptService.Server
