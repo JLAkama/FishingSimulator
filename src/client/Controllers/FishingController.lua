@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Rods = require(Shared.Config.Rods)
 local Rarities = require(Shared.Config.Rarities)
+local Fish = require(Shared.Config.Fish)
 local Settings = require(Shared.Config.Settings)
 local Remotes = require(Shared.Remotes)
 
@@ -13,6 +14,7 @@ local Notifications = require(script.Parent.Parent.UI.Notifications)
 local Minigame = require(script.Parent.Parent.UI.Minigame)
 local DataController = require(script.Parent.DataController)
 local Effects = require(script.Parent.Effects)
+local SoundPlayer = require(script.Parent.SoundPlayer)
 
 local FishingController = {}
 
@@ -126,11 +128,19 @@ function FishingController.OnActivated(tool)
 	end
 
 	local success = false
+	local reel
 	if not isCancelled() then
 		local rarity = Rarities.Get(res.Rarity)
 		bobber.Bite(rarity and rarity.Color)
+		-- ça mord ! gros plouf au bouchon + signal
+		SoundPlayer.Play("Bite", { position = target })
+		SoundPlayer.Play("BiteAlert")
 		state = "Minigame"
+		reel = SoundPlayer.Loop("Reel", workspace.CurrentCamera)
 		success = Minigame.Run(res.Params, res.Rarity, isCancelled)
+	end
+	if reel then
+		reel:Destroy()
 	end
 
 	local okFinish, result = pcall(function()
@@ -142,10 +152,17 @@ function FishingController.OnActivated(tool)
 	if okFinish and result and result.ok and result.Caught then
 		Effects.ShowCatch(target, result.FishId, result.Weight)
 		Effects.CatchCard(screenGui, result)
+		-- le poisson jaillit de l'eau + jingle (plus de notes pour les poissons rares)
+		SoundPlayer.Play("Catch", { position = target })
+		local fish = Fish.Get(result.FishId)
+		local rank = fish and Rarities.Get(fish.Rarity) and Rarities.Get(fish.Rarity).Rank or 1
+		SoundPlayer.Jingle(math.min(2 + rank, 7))
 	elseif okFinish and result and not result.ok then
 		Notifications.Show(result.msg or "Le poisson s'est échappé...", "error")
+		SoundPlayer.Play("Escape", { position = target })
 	elseif cancelled or not success then
 		Notifications.Show("Le poisson s'est échappé...", "info")
+		SoundPlayer.Play("Escape", { position = target })
 	end
 	state = "Idle"
 end

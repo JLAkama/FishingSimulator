@@ -13,6 +13,7 @@ local Format = require(Shared.Util.Format)
 local Factory = require(Shared.Util.FishModelFactory)
 local FishAnimator = require(Shared.Util.FishAnimator)
 local BossPath = require(Shared.Util.BossPath)
+local SoundPlayer = require(script.Parent.SoundPlayer)
 
 local Effects = {}
 
@@ -104,6 +105,7 @@ function Effects.CastBobber(tool, target)
 			return
 		end
 		splash(water, 4)
+		SoundPlayer.Play("Cast", { position = water })
 		local clock = 0
 		while state.Alive do
 			clock += RunService.RenderStepped:Wait()

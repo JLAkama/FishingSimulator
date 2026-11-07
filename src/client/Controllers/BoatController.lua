@@ -11,6 +11,7 @@ local Boats = require(Shared.Config.Boats)
 local UIKit = require(script.Parent.Parent.UI.UIKit)
 local Notifications = require(script.Parent.Parent.UI.Notifications)
 local Remotes = require(Shared.Remotes)
+local SoundPlayer = require(script.Parent.SoundPlayer)
 
 local BoatController = {}
 
@@ -124,7 +125,10 @@ local function cacheFor(boat)
 	c = { joints = {}, spray = {}, count = count }
 	for _, d in ipairs(boat:GetDescendants()) do
 		if d:IsA("Motor6D") and d.Name == "AnimJoint" and d.Part1 then
-			table.insert(c.joints, { Joint = d, Anim = d.Part1:GetAttribute("Anim"), Side = d.Part1:GetAttribute("Side") or 1, Phase = math.random() * 6 })
+			local anim = d.Part1:GetAttribute("Anim")
+			table.insert(c.joints, { Joint = d, Anim = anim, Side = d.Part1:GetAttribute("Side") or 1, Phase = math.random() * 6 })
+			c.hasOars = c.hasOars or anim == "Oar"
+			c.hasProp = c.hasProp or anim == "Prop"
 		elseif d:IsA("ParticleEmitter") and d.Name == "Spray" then
 			table.insert(c.spray, d)
 		elseif d:IsA("ParticleEmitter") and d.Name == "Wake" then
@@ -133,6 +137,47 @@ local function cacheFor(boat)
 	end
 	jointCache[boat] = c
 	return c
+end
+
+-- Sons : un « splash » à chaque coup de rame, moteur en boucle (si un son est configuré)
+local engines = {} -- [boat] = { Holder, Sound } (rangés hors du bateau pour ne pas fausser le cache)
+local function boatSounds(boat, hull, c, spd)
+	local cam = workspace.CurrentCamera
+	local near = cam and (hull.Position - cam.CFrame.Position).Magnitude < 150
+	if c.hasOars then
+		local s = math.sin(clock * 4)
+		-- la rame entre dans l'eau une fois par cycle
+		if near and spd > 3 and c.lastStroke and c.lastStroke < 0 and s >= 0 then
+			SoundPlayer.Play("Row", { position = hull.Position, speed = 0.9 + math.random() * 0.2, range = 90 })
+		end
+		c.lastStroke = s
+	end
+	if c.hasProp then
+		local e = engines[boat]
+		if not e and near then
+			local holder = Instance.new("Part")
+			holder.Name = "EngineSound"
+			holder.Anchored = true
+			holder.CanCollide = false
+			holder.CanQuery = false
+			holder.Transparency = 1
+			holder.Size = Vector3.new(0.2, 0.2, 0.2)
+			holder.Parent = workspace
+			local sound = SoundPlayer.Loop("Engine", holder, { range = 160 })
+			if not sound then
+				holder:Destroy()
+				c.hasProp = false -- aucun son de moteur configuré
+				return
+			end
+			e = { Holder = holder, Sound = sound }
+			engines[boat] = e
+		end
+		if e then
+			e.Holder.CFrame = hull.CFrame
+			e.Sound.PlaybackSpeed = 0.7 + math.min(spd / 50, 1) * 0.8
+			e.Sound.Volume = 0.15 + math.min(spd / 40, 1) * 0.45
+		end
+	end
 end
 
 local function animateBoats(dt)
@@ -183,6 +228,14 @@ local function animateBoats(dt)
 			if c.wake then
 				c.wake.Rate = spd > 4 and spd * 1.5 or 0
 			end
+			boatSounds(boat, hull, c, spd)
+		end
+	end
+	-- moteurs des bateaux disparus / trop loin
+	for boat, e in pairs(engines) do
+		if not boat.Parent then
+			e.Holder:Destroy()
+			engines[boat] = nil
 		end
 	end
 end

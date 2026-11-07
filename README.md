@@ -25,6 +25,7 @@ Le projet est organisé pour **[Rojo](https://rojo.space)** : tout le code Luau 
 | **Course** | Maintenir **Shift** (PC), bouton **Courir** (mobile) ou **L3** (manette) : vitesse 16 → 30, barre d'endurance ⚡ qui se vide et se recharge, champ de vision élargi et poussière sous les pieds. Réglages dans `Settings.Sprint` |
 | **Coffres au trésor** | 6 coffres par île (3 en bois, 2 dorés, 1 légendaire avec colonne de lumière), à ouvrir en maintenant E : or et XP selon l'île, couvercle qui s'ouvre et pluie de pièces, puis recharge par joueur (10 min / 20 min / 1 h, sauvegardée). Réglages dans `Config/Chests.lua` |
 | **Tutoriel** | Tuto guidé à la première partie (équiper la canne, lancer, mini-jeu, vendre, s'équiper, explorer) avec flèche lumineuse vers les lieux ; rejouable avec la tuile **AIDE** |
+| **Sons** | Plouf du bouchon, gros plouf + signal quand ça mord, moulinet pendant le mini-jeu (si configuré), éclaboussure + jingle quand on attrape un poisson (plus de notes pour les rares), plouf quand il s'échappe, coups de rame de la barque, moteur des bateaux (si configuré). Sons intégrés à Roblox par défaut, remplaçables par tes IDs dans `Config/Sounds.lua` |
 | **Animations** | Poissons qui nagent (ondulation tête → queue) et attaquent (recul + morsure) : boss, poissons d'ambiance qui nagent et sautent hors de l'eau autour du joueur, poisson qui se débat quand on le pêche |
 | **Autres** | Index des poissons, voyage entre îles, sauvegarde DataStore, leaderboard |
 
@@ -186,7 +187,8 @@ src/
 │   │   ├── Progression.lua      XP par niveau, rebirth, paramètres du mini-jeu
 │   │   ├── Monetization.lua     produits Robux et game passes
 │   │   ├── Boats.lua            bateaux pilotables
-│   │   └── UIIcons.lua          IDs des icônes d'interface
+│   │   ├── UIIcons.lua          IDs des icônes d'interface
+│   │   └── Sounds.lua           sons (IDs perso + sons intégrés)
 │   ├── Util/
 │   │   ├── Format.lua           1.2K, 3.5M, minuteurs...
 │   │   ├── FishModelFactory.lua modèles de poissons (importés ou de secours)
