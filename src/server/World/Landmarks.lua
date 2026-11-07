@@ -76,10 +76,13 @@ local function arrival(zone, f, archColor, archMaterial)
 	S.Arch(f, CFrame.lookAt(archPos, archPos + dir), zone.Name .. "  •  Niv. " .. zone.Level, archColor or zone.Color, archMaterial)
 	path(c + dir * (shore - 70), c + dir * shore, 14, M.Ground)
 	Build.Reserve(spawnPos, 22)
+	local right = Vector3.new(-dir.Z, 0, dir.X)
 	for _, side in ipairs({ -1, 1 }) do
-		local right = Vector3.new(-dir.Z, 0, dir.X)
 		S.Lamp(f, groundPos(c + dir * (shore - 26) + right * side * 10))
 	end
+	-- panneau bateaux : le bateau apparaît à côté du ponton, tourné vers l'île principale
+	local boatSpawn = dockEnd - dir * 20 + right * 16
+	S.BoatPost(f, groundPos(c + dir * (shore - 8) + right * 10), Vector3.new(boatSpawn.X, SEA, boatSpawn.Z), dir)
 	return dir, shore
 end
 
@@ -187,7 +190,15 @@ local function port(zone, f)
 	end
 
 	Build.Reserve(origin, 150)
-	path(c + dir * 140, c + dir * (shore - 20), 18)
+	-- chantier naval (achat des bateaux) + panneau d'appel au bord du bassin
+	local yard = P * CFrame.new(-110, 0, 28)
+	S.Shop(f, CFrame.new(groundPos(yard.Position)) * (yard - yard.Position), "Boats", "Chantier Naval")
+	local postPos = (P * CFrame.new(18, TOP, 8)).Position
+	local spawnAt = (P * CFrame.new(0, SEA, -130)).Position
+	S.BoatPost(pf, postPos, spawnAt, dir)
+	Build.Reserve((P * CFrame.new(-110, 0, 28)).Position, 30)
+
+	path(c + dir * 140, c + dir * (shore - 75), 18)
 end
 
 function Landmarks.Central(zone, f)
@@ -243,7 +254,10 @@ function Landmarks.Central(zone, f)
 	for _, deg in ipairs({ 20, 270, 210 }) do
 		local dir = dirAngle(deg)
 		local shore = Build.FindShore(c, dir, zone.IslandRadius * 0.6, zone.IslandRadius * 1.5)
-		S.Dock(f, c + dir * (shore - 4), dir, 60, 12)
+		local dockEnd = S.Dock(f, c + dir * (shore - 4), dir, 60, 12)
+		local right = Vector3.new(-dir.Z, 0, dir.X)
+		local boatSpawn = dockEnd - dir * 15 + right * 14
+		S.BoatPost(f, groundPos(c + dir * (shore - 10) + right * 9), Vector3.new(boatSpawn.X, SEA, boatSpawn.Z), dir)
 		path(c + dir * 135, c + dir * shore, 12)
 	end
 
@@ -292,6 +306,12 @@ function Landmarks.Central(zone, f)
 		{ function(p, x, z) Nature.Pine(p, x, z) end, 45, 6 },
 		{ Nature.Bush, 60 },
 		{ Nature.Flowers, 60 },
+		{ Nature.TallGrass, 90 },
+		{ Nature.Stump, 10 },
+		{ Nature.Log, 8, 6 },
+		{ Nature.Mushrooms, 20 },
+		{ Nature.Butterflies, 12 },
+		{ Nature.FallingLeaves, 8 },
 		{ function(p, x, z) Nature.Rocks(p, x, z, { moss = true }) end, 25 },
 	}, 150, zone.IslandRadius * 0.85)
 	-- plage
@@ -300,6 +320,7 @@ function Landmarks.Central(zone, f)
 		{ function(p, x, z) S.Umbrella(p, groundPos(Vector3.new(x, 0, z))) end, 14, 8 },
 		{ Nature.Starfish, 25 },
 		{ Nature.Driftwood, 12 },
+		{ Nature.Reeds, 18 },
 	}, zone.IslandRadius * 0.85, zone.IslandRadius * 1.15)
 end
 
@@ -322,6 +343,7 @@ function Landmarks.Jungle(zone, f)
 	S.Waterfall(f, fallTop, TOP - 1, 16, (cliffCF.LookVector))
 	Build.Reserve(cliffPos, 70)
 	Build.Reserve(poolPos, 28)
+	Nature.LilyPads(f, Vector3.new(poolPos.X, TOP - 0.3, poolPos.Z), 16)
 	for k = 0, 5 do
 		local a = k / 6 * math.pi * 2
 		local p = poolPos + Vector3.new(math.cos(a), 0, math.sin(a)) * 26
@@ -346,6 +368,13 @@ function Landmarks.Jungle(zone, f)
 		{ Nature.JungleTree, 75, 9 },
 		{ function(p, x, z) Nature.Bush(p, x, z, Color3.fromRGB(40, 130, 50), Color3.fromRGB(230, 50, 80)) end, 45 },
 		{ Nature.Fern, 70 },
+		{ Nature.Bamboo, 28, 5 },
+		{ Nature.Hibiscus, 22 },
+		{ function(p, x, z) Nature.TallGrass(p, x, z, Color3.fromRGB(70, 160, 55)) end, 70 },
+		{ Nature.Log, 12, 6 },
+		{ Nature.Mushrooms, 25 },
+		{ Nature.Butterflies, 10 },
+		{ function(p, x, z) Nature.FallingLeaves(p, x, z) end, 16 },
 		{ Nature.Flowers, 35 },
 		{ function(p, x, z) Nature.Rocks(p, x, z, { moss = true }) end, 20 },
 		{ function(p, x, z) S.Column(p, groundPos(Vector3.new(x, 0, z)), 12, { broken = true, moss = true, color = Color3.fromRGB(140, 140, 125), material = M.Cobblestone }) end, 10 },
@@ -389,6 +418,7 @@ function Landmarks.Desert(zone, f)
 		Nature.Bush(f, p.X, p.Z, Color3.fromRGB(90, 150, 60))
 	end
 	Build.Reserve(oasis, 38)
+	Nature.LilyPads(f, Vector3.new(oasis.X, TOP - 0.3, oasis.Z), 18)
 
 	for i = 1, 3 do
 		local p = groundPos(c + dirAngle(R(0, 360)) * R(60, 180))
@@ -400,6 +430,9 @@ function Landmarks.Desert(zone, f)
 
 	scatter(f, zone, {
 		{ Nature.Cactus, 55, 5 },
+		{ function(p, x, z) Nature.TallGrass(p, x, z, Color3.fromRGB(200, 180, 100)) end, 45 },
+		{ Nature.Tumbleweed, 12 },
+		{ Nature.Bones, 8, 5 },
 		{ function(p, x, z) Nature.Rocks(p, x, z, { color = Color3.fromRGB(200, 160, 100), material = M.Sandstone }) end, 25 },
 		{ function(p, x, z) S.Column(p, groundPos(Vector3.new(x, 0, z)), 14, { broken = true, color = Color3.fromRGB(215, 185, 125), material = M.Sandstone }) end, 12 },
 		{ function(p, x, z) Nature.DeadTree(p, x, z, Color3.fromRGB(150, 120, 90)) end, 10 },
@@ -477,6 +510,9 @@ function Landmarks.Pirate(zone, f)
 		{ Nature.Palm, 45, 6 },
 		{ function(p, x, z) S.Cargo(p, Build.GroundCF(x, z)) end, 8, 8 },
 		{ Nature.Bush, 30 },
+		{ Nature.TallGrass, 50 },
+		{ Nature.Log, 6, 6 },
+		{ Nature.Mushrooms, 10 },
 		{ function(p, x, z) Nature.Rocks(p, x, z) end, 20 },
 		{ Nature.Starfish, 15 },
 	})
@@ -530,6 +566,8 @@ function Landmarks.Snow(zone, f)
 	scatter(f, zone, {
 		{ function(p, x, z) Nature.Pine(p, x, z, { snow = true, scale = R(1, 1.5) }) end, 85, 7 },
 		{ Nature.IceSpikes, 22, 6 },
+		{ Nature.SnowPile, 30 },
+		{ function(p, x, z) Nature.TallGrass(p, x, z, Color3.fromRGB(200, 220, 230)) end, 25 },
 		{ function(p, x, z) Nature.Rocks(p, x, z, { snow = true, color = Color3.fromRGB(140, 150, 165) }) end, 18 },
 		{ function(p, x, z) Nature.Bush(p, x, z, Color3.fromRGB(225, 240, 250)) end, 25 },
 	})
@@ -597,6 +635,8 @@ function Landmarks.Volcano(zone, f)
 
 	scatter(f, zone, {
 		{ Nature.LavaRock, 30, 6 },
+		{ Nature.AshVent, 12, 6 },
+		{ Nature.Bones, 5, 5 },
 		{ function(p, x, z) Nature.DeadTree(p, x, z) end, 30, 5 },
 		{ function(p, x, z) Nature.Rocks(p, x, z, { color = Color3.fromRGB(35, 30, 30), material = M.Basalt, scale = 1.4 }) end, 25 },
 		{ function(p, x, z) Nature.Crystals(p, x, z, Color3.fromRGB(255, 80, 30), 0.8) end, 10 },
@@ -640,6 +680,8 @@ function Landmarks.Abyss(zone, f)
 	scatter(f, zone, {
 		{ function(p, x, z) Nature.Crystals(p, x, z, Pick({ cyan, violet, Color3.fromRGB(90, 160, 255) }), R(0.8, 1.6)) end, 40, 6 },
 		{ Nature.Coral, 50, 4 },
+		{ Nature.Kelp, 40 },
+		{ Nature.Anemone, 30 },
 		{ Nature.GlowMushroom, 30, 4 },
 		{ function(p, x, z) Nature.Rocks(p, x, z, { color = Color3.fromRGB(35, 40, 55), material = M.Basalt }) end, 20 },
 	})

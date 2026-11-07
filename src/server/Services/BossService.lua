@@ -17,6 +17,7 @@ local Zones = require(Config.Zones)
 local Weapons = require(Config.Weapons)
 local Format = require(Shared.Util.Format)
 local Factory = require(Shared.Util.FishModelFactory)
+local BossPath = require(Shared.Util.BossPath)
 local Remotes = require(Shared.Remotes)
 
 local DataService = require(script.Parent.DataService)
@@ -33,7 +34,6 @@ local states = {} -- [bossId] = state
 local lastAttack = {}
 local rng = Random.new()
 
-local CIRCLE_RADIUS = 16
 
 local function buildHealthBar(state)
 	local model = state.Model
@@ -101,15 +101,30 @@ local function spawnBoss(bossId)
 		return
 	end
 	local stats = Bosses.Stats(bossId)
-	local model = Factory.GetBossModel(cfg)
+	-- le modèle visuel n'existe que chez les clients (animé) : ici on mesure sa taille puis on garde une hitbox
+	local visual = Factory.GetBossModel(cfg)
+	local size = visual:GetExtentsSize()
+	visual:Destroy()
+
+	local model = Instance.new("Model")
 	model.Name = bossId
-	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	local size = model:GetExtentsSize()
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanTouch = false
+	root.Transparency = 1
+	root.Size = Vector3.new(math.max(size.X, 1), math.max(size.Y, 1), math.max(size.Z, 1))
+	root.Parent = model
+	model.PrimaryPart = root
 	model:SetAttribute("BossId", bossId)
 	model:SetAttribute("Zone", cfg.Zone)
 	model:SetAttribute("MaxHealth", stats.MaxHealth)
 	model:SetAttribute("HitRadius", math.max(size.X, size.Z) * 0.35)
-	model:PivotTo(CFrame.new(anchor))
+	model:SetAttribute("Anchor", anchor)
+	model:SetAttribute("Angle0", rng:NextNumber(0, math.pi * 2))
+	model:SetAttribute("StartTime", workspace:GetServerTimeNow())
+	root.CFrame = BossPath.CFrameAt(model)
 
 	local state = {
 		Id = bossId,
@@ -117,7 +132,6 @@ local function spawnBoss(bossId)
 		Stats = stats,
 		Model = model,
 		Anchor = anchor,
-		Angle = rng:NextNumber(0, math.pi * 2),
 		Damage = {},
 		Alive = true,
 		NextSlam = os.clock() + cfg.SlamInterval,
@@ -223,7 +237,7 @@ local function slam(state)
 	local center = target.Position - Vector3.new(0, 3, 0)
 	local radius = state.Config.SlamRadius
 	local delayTime = 1.5
-	Remotes.Get("BossSlam"):FireAllClients(center, radius, delayTime, state.Config.Color)
+	Remotes.Get("BossSlam"):FireAllClients(center, radius, delayTime, state.Config.Color, state.Id)
 	task.delay(delayTime, function()
 		if not state.Alive then
 			return
@@ -259,26 +273,18 @@ function BossService.Init()
 		end
 	end)
 
-	-- Mouvement (20 fois / seconde) et attaques
-	local acc, t = 0, 0
+	-- Hitbox (10 fois / seconde, même trajectoire que l'affichage client) et attaques
+	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
-		t += dt
-		if acc < 0.05 then
+		if acc < 0.1 then
 			return
 		end
-		local step = acc
 		acc = 0
 		local now = os.clock()
 		for _, state in pairs(states) do
 			if state.Alive then
-				state.Angle += step * 0.3
-				local a = state.Angle
-				local pos = state.Anchor
-					+ Vector3.new(math.cos(a) * CIRCLE_RADIUS, 0, math.sin(a) * CIRCLE_RADIUS)
-				pos = Vector3.new(pos.X, Settings.SeaLevel + 1 + math.sin(t * 1.5) * 1.2, pos.Z)
-				local dir = Vector3.new(-math.sin(a), 0, math.cos(a))
-				state.Model:PivotTo(CFrame.lookAt(pos, pos + dir))
+				state.Model.PrimaryPart.CFrame = BossPath.CFrameAt(state.Model)
 				if now >= state.NextSlam then
 					state.NextSlam = now + state.Config.SlamInterval
 					task.spawn(slam, state)

@@ -1,25 +1,28 @@
 """
-Générateur de modèles 3D de poissons (style low-poly) pour Fishing Simulator.
+Générateur de poissons low-poly style Roblox, riggés et animés (Blender 4.x / 5.x).
 
-La liste des poissons est lue directement dans src/shared/Config/Fish.lua :
-chaque poisson est construit selon sa forme (Shape) et son style (Style),
-inspirés des planches de concepts (cristal, toxique, steampunk, espace, tempête,
-candy, volcanique, sables, neige, feu, forêt, électrique, pirate, champignon,
-nuage, poulpe, squelette, runique, corail, lanterne abyssale, doré, bulle).
+Style : corps à facettes construit en sections (référence "REFERENCE 3D ROBLOX LOW-POLY"),
+plaque de tête, nageoires plates, décor par style (lave, glace, forêt, cristal, steampunk...).
 
-Utilisation (Blender 3.6+ / 4.x) :
+Chaque poisson est exporté en UN seul mesh texturé (texture "palette" : 1 case de couleur
+par matériau, UV aplatis dessus) + un squelette :
+    Root -> Body -> Head
+                 -> Tail1 -> Tail2
+et deux animations : "Swim" (boucle de nage) et "Attack" (recul + morsure en avant).
+
+Utilisation :
     blender --background --python blender/generate_fish.py
-    blender --background --python blender/generate_fish.py -- --only CandyFish SpaceFish
-    blender --background --python blender/generate_fish.py -- --format obj
+    blender --background --python blender/generate_fish.py -- --only VolcanicFish SnowFish ForestFish
+    blender --background --python blender/generate_fish.py -- --no-rig      (mesh statique)
 
 Résultat :
-    blender/export/fish/<FishId>.fbx      -> à importer dans ReplicatedStorage.Assets.FishModels
-    blender/export/bosses/<BossId>.fbx    -> à importer dans ReplicatedStorage.Assets.BossModels
-    blender/export/fish_library.blend     -> tous les poissons en grille, pour les retoucher
+    blender/export/fish/<FishId>.fbx (+ .png)     -> ReplicatedStorage.Assets.FishModels.<FishId>
+    blender/export/bosses/<BossId>.fbx (+ .png)   -> ReplicatedStorage.Assets.BossModels.<BossId>
+    blender/export/fish_library.blend             -> bibliothèque à retoucher
 
-Convention de nommage des objets : Role__RRGGBB__Material__n
-Le jeu (FishModelFactory.Prepare) relit ce nom pour appliquer la couleur et le
-matériau Roblox à chaque MeshPart après l'import : pas besoin de textures.
+En jeu, FishAnimator anime les os (Head/Body/Tail1/Tail2) par code : pas besoin
+d'uploader les animations. Elles sont quand même dans le FBX si tu veux les importer
+dans l'Animation Editor de Roblox.
 """
 
 import bpy
@@ -47,21 +50,41 @@ EXPORT_DIR = os.path.join(SCRIPT_DIR, "export")
 BOSSES = [
     ("JungleBoss", (90, 110, 50), "long", "forest"),
     ("DesertBoss", (210, 170, 110), "long", "sand"),
+    ("PirateBoss", (170, 230, 210), "long", "skeleton"),
     ("SnowBoss", (150, 210, 255), "long", "ice"),
     ("VolcanoBoss", (60, 30, 25), "long", "lava"),
-    ("PirateBoss", (170, 230, 210), "long", "skeleton"),
     ("AbyssBoss", (60, 30, 140), "octopus", "space"),
 ]
 
-# largeur (X), longueur (Y), hauteur (Z)
+# largeur (X), longueur (Y, tête vers -Y), hauteur (Z)
 SHAPES = {
-    "normal": (0.9, 3.0, 1.5),
-    "long": (0.8, 4.0, 1.1),
-    "round": (1.4, 2.4, 2.0),
-    "flat": (1.6, 3.0, 0.9),
+    "normal": (1.0, 3.2, 1.4),
+    "long": (0.85, 4.2, 1.05),
+    "round": (1.4, 2.6, 1.9),
+    "flat": (1.6, 3.0, 0.85),
     "octopus": (2.0, 2.0, 2.2),
-    "machine": (1.2, 3.4, 1.2),
+    "machine": (1.3, 3.4, 1.3),
 }
+
+# Profil du corps : (y en fraction de L, demi-largeur, demi-hauteur, décalage z) en fractions
+PROFILES = {
+    "normal": [(-0.5, 0.10, 0.12, -0.05), (-0.43, 0.55, 0.62, 0.0), (-0.24, 0.92, 0.98, 0.02),
+               (-0.22, 1.0, 1.04, 0.02), (0.02, 1.0, 0.98, 0.04), (0.24, 0.72, 0.7, 0.03),
+               (0.42, 0.34, 0.36, 0.01), (0.5, 0.2, 0.22, 0.0)],
+    "long": [(-0.5, 0.06, 0.08, -0.08), (-0.38, 0.45, 0.5, -0.02), (-0.22, 0.9, 0.95, 0.0),
+             (-0.2, 1.0, 1.04, 0.0), (0.1, 0.92, 0.9, 0.03), (0.3, 0.6, 0.6, 0.02),
+             (0.45, 0.28, 0.3, 0.0), (0.5, 0.16, 0.2, 0.0)],
+    "round": [(-0.5, 0.2, 0.25, -0.05), (-0.42, 0.7, 0.75, 0.0), (-0.2, 1.0, 1.0, 0.03),
+              (-0.18, 1.04, 1.04, 0.03), (0.1, 0.95, 0.95, 0.04), (0.32, 0.55, 0.55, 0.02),
+              (0.46, 0.25, 0.28, 0.0), (0.5, 0.18, 0.2, 0.0)],
+    "flat": [(-0.5, 0.15, 0.1, -0.05), (-0.4, 0.6, 0.6, 0.0), (-0.2, 0.95, 0.95, 0.02),
+             (-0.18, 1.0, 1.02, 0.02), (0.1, 0.95, 0.9, 0.03), (0.3, 0.6, 0.55, 0.02),
+             (0.45, 0.3, 0.3, 0.0), (0.5, 0.2, 0.2, 0.0)],
+    "machine": [(-0.5, 0.7, 0.7, 0.0), (-0.44, 1.0, 1.0, 0.0), (0.4, 1.0, 1.0, 0.0),
+                (0.46, 0.8, 0.8, 0.0), (0.5, 0.4, 0.4, 0.0)],
+}
+
+BONES = ("Root", "Body", "Head", "Tail1", "Tail2")
 
 
 # --------------------------------------------------------------------------- lecture de Fish.lua
@@ -71,101 +94,30 @@ def read_fish_list():
     )
     with open(FISH_LUA, encoding="utf-8") as f:
         text = f.read()
-    fishes = []
-    for m in pattern.finditer(text):
-        fid, name, rarity, r, g, b, shape, style = m.groups()
-        fishes.append({
-            "id": fid, "name": name, "rarity": rarity,
-            "color": (int(r), int(g), int(b)), "shape": shape, "style": style,
-        })
-    return fishes
+    return [{
+        "id": m[0], "name": m[1], "rarity": m[2],
+        "color": (int(m[3]), int(m[4]), int(m[5])), "shape": m[6], "style": m[7],
+    } for m in pattern.findall(text)]
 
 
-# --------------------------------------------------------------------------- utilitaires
-def rgb(c):
-    return tuple(x / 255 for x in c)
+# --------------------------------------------------------------------------- couleurs
+def clamp8(x):
+    return max(0, min(255, int(x)))
 
 
 def lighter(c, f=0.5):
-    return tuple(int(x + (255 - x) * f) for x in c)
+    return tuple(clamp8(x + (255 - x) * f) for x in c)
 
 
 def darker(c, f=0.6):
-    return tuple(int(x * f) for x in c)
+    return tuple(clamp8(x * f) for x in c)
 
 
 def hexcolor(c):
-    return "%02x%02x%02x" % tuple(max(0, min(255, int(x))) for x in c)
+    return "%02x%02x%02x" % tuple(clamp8(x) for x in c)
 
 
-_materials = {}
-
-
-def get_material(color, mat, emission=0.0, alpha=1.0):
-    key = (hexcolor(color), mat, emission, alpha)
-    if key in _materials:
-        return _materials[key]
-    m = bpy.data.materials.new("M_%s_%s" % (hexcolor(color), mat))
-    m.use_nodes = True
-    bsdf = m.node_tree.nodes.get("Principled BSDF")
-    col = rgb(color) + (1.0,)
-    bsdf.inputs["Base Color"].default_value = col
-    m.diffuse_color = rgb(color) + (alpha,)  # couleur dans la vue 3D
-    if emission > 0:
-        for name in ("Emission Color", "Emission"):
-            if name in bsdf.inputs:
-                bsdf.inputs[name].default_value = col
-                break
-        if "Emission Strength" in bsdf.inputs:
-            bsdf.inputs["Emission Strength"].default_value = emission
-    if alpha < 1:
-        bsdf.inputs["Alpha"].default_value = alpha
-        try:
-            m.blend_method = "BLEND"
-        except (AttributeError, TypeError):
-            pass
-    if mat in ("Metal", "CorrodedMetal", "Foil"):
-        bsdf.inputs["Metallic"].default_value = 0.8
-    _materials[key] = m
-    return m
-
-
-class Builder:
-    """Construit les pièces d'un poisson dans une collection."""
-
-    def __init__(self, name):
-        self.coll = bpy.data.collections.new(name)
-        bpy.context.scene.collection.children.link(self.coll)
-        self.count = 0
-
-    def add(self, role, bm, color, mat="SmoothPlastic", loc=(0, 0, 0), rot=(0, 0, 0),
-            scale=(1, 1, 1), emission=0.0, alpha=1.0):
-        mtx = (Matrix.Translation(Vector(loc))
-               @ Euler(rot).to_matrix().to_4x4()
-               @ Matrix.Diagonal(Vector((scale[0], scale[1], scale[2], 1.0))))
-        for v in bm.verts:
-            v.co = mtx @ v.co
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        self.count += 1
-        name = "%s__%s__%s__%d" % (role, hexcolor(color), mat, self.count)
-        me = bpy.data.meshes.new(name)
-        bm.to_mesh(me)
-        bm.free()
-        for p in me.polygons:
-            p.use_smooth = False
-        me.materials.append(get_material(color, mat, emission, alpha))
-        obj = bpy.data.objects.new(name, me)
-        self.coll.objects.link(obj)
-        return obj
-
-
-# primitives bmesh (centrées sur l'origine, taille ~1)
-def p_sphere(seg=12, rings=8):
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=1.0)
-    return bm
-
-
+# --------------------------------------------------------------------------- primitives bmesh
 def p_ico(sub=1):
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
@@ -179,7 +131,7 @@ def p_cone(seg=6, r1=1.0, r2=0.0, depth=2.0):
     return bm
 
 
-def p_cyl(seg=10):
+def p_cyl(seg=8):
     return p_cone(seg, 1.0, 1.0, 2.0)
 
 
@@ -190,13 +142,13 @@ def p_cube():
 
 
 def p_prism(points, thickness=0.06, plane="YZ"):
-    """Polygone 2D extrudé (nageoires, feuilles, flammes, ailes...)."""
+    """Polygone 2D extrudé (nageoires, feuilles, flammes...)."""
     bm = bmesh.new()
     if plane == "YZ":
         to3 = lambda a, b, d: (d, a, b)
     elif plane == "XY":
         to3 = lambda a, b, d: (a, b, d)
-    else:  # XZ
+    else:
         to3 = lambda a, b, d: (a, d, b)
     front = [bm.verts.new(to3(a, b, -thickness / 2)) for a, b in points]
     back = [bm.verts.new(to3(a, b, thickness / 2)) for a, b in points]
@@ -209,119 +161,174 @@ def p_prism(points, thickness=0.06, plane="YZ"):
     return bm
 
 
-# --------------------------------------------------------------------------- corps de base
+# --------------------------------------------------------------------------- construction
+class MeshBuilder:
+    """Accumule toutes les pièces dans un seul bmesh, avec un index de couleur par face."""
+
+    def __init__(self):
+        self.bm = bmesh.new()
+        self.col_layer = self.bm.faces.layers.int.new("col")
+        self.palette = []
+
+    def color_index(self, color):
+        key = hexcolor(color)
+        if key not in self.palette:
+            self.palette.append(key)
+        return self.palette.index(key)
+
+    def add(self, bm_part, color, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), belly=None):
+        mtx = (Matrix.Translation(Vector(loc)) @ Euler(rot).to_matrix().to_4x4()
+               @ Matrix.Diagonal(Vector((scale[0], scale[1], scale[2], 1.0))))
+        for v in bm_part.verts:
+            v.co = mtx @ v.co
+        bmesh.ops.recalc_face_normals(bm_part, faces=bm_part.faces[:])
+        idx = self.color_index(color)
+        bidx = self.color_index(belly) if belly else idx
+        vmap = {}
+        for v in bm_part.verts:
+            vmap[v] = self.bm.verts.new(v.co)
+        for f in bm_part.faces:
+            try:
+                nf = self.bm.faces.new([vmap[v] for v in f.verts])
+            except ValueError:
+                continue
+            nf[self.col_layer] = bidx if (belly and f.calc_center_median().z < -0.05 and f.normal.z < -0.25) else idx
+        bm_part.free()
+
+
 class Fish:
-    def __init__(self, b, color, shape, rng):
-        self.b = b
+    def __init__(self, mb, color, shape, rng):
+        self.mb = mb
         self.color = color
         self.shape = shape
         self.rng = rng
         self.W, self.L, self.H = SHAPES.get(shape, SHAPES["normal"])
-        self.parts = {}
+        self.profile = PROFILES.get(shape, PROFILES["normal"])
 
-    def radius_at(self, y):
-        """Demi-largeur / demi-hauteur du corps à la position y (approx)."""
-        t = max(-1.0, min(1.0, y / (self.L / 2)))
-        base = math.sqrt(max(0.0, 1 - t * t))
-        taper = 1 - 0.55 * t if t > 0 else 1.0
-        return self.W / 2 * base * taper, self.H / 2 * base * taper
+    # demi-largeur / demi-hauteur / décalage z du corps à la position y
+    def section(self, y):
+        t = y / self.L
+        prof = self.profile
+        if t <= prof[0][0]:
+            p = prof[0]
+            return p[1] * self.W / 2, p[2] * self.H / 2, p[3] * self.H
+        for a, b in zip(prof, prof[1:]):
+            if a[0] <= t <= b[0]:
+                k = (t - a[0]) / max(1e-6, (b[0] - a[0]))
+                return tuple(((a[i] + (b[i] - a[i]) * k) * (self.W / 2 if i == 1 else self.H / 2 if i == 2 else self.H))
+                             for i in (1, 2, 3))
+        p = prof[-1]
+        return p[1] * self.W / 2, p[2] * self.H / 2, p[3] * self.H
 
-    def body(self, mat="SmoothPlastic", color=None, emission=0.0, alpha=1.0):
+    def surface(self, y, angle, out=1.0):
+        """Point à la surface (angle 0 = dessus, pi/2 = flanc droit)."""
+        rx, rz, oz = self.section(y)
+        return Vector((math.sin(angle) * rx * out, y, oz + math.cos(angle) * rz * out))
+
+    def body(self, color=None, belly=True):
         color = color or self.color
-        W, L, H = self.W, self.L, self.H
-        if self.shape == "machine":
-            bm = p_cyl(12)
-            self.parts["body"] = self.b.add("Body", bm, color, mat, rot=(math.pi / 2, 0, 0),
-                                            scale=(W / 2, H / 2, L / 2))
+        bm = bmesh.new()
+        rings = []
+        sides = 8
+        for (t, rx, rz, oz) in self.profile:
+            y = t * self.L
+            ring = []
+            for k in range(sides):
+                a = (k + 0.5) / sides * math.pi * 2
+                ring.append(bm.verts.new((math.cos(a) * rx * self.W / 2, y, oz * self.H + math.sin(a) * rz * self.H / 2)))
+            rings.append(ring)
+        for r0, r1 in zip(rings, rings[1:]):
+            for k in range(sides):
+                j = (k + 1) % sides
+                bm.faces.new([r0[k], r0[j], r1[j], r1[k]])
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+        self.mb.add(bm, color, belly=lighter(color, 0.45) if belly else None)
+
+    def mouth(self):
+        rx, rz, oz = self.section(-self.L * 0.45)
+        self.mb.add(p_cube(), darker(self.color, 0.35), loc=(0, -self.L * 0.47, oz - rz * 0.35),
+                    scale=(rx * 1.6, 0.25, 0.06))
+
+    def eyes(self, iris=(20, 20, 20), white=(255, 255, 255), size=1.0, single=False):
+        y = -self.L * 0.34
+        rx, rz, oz = self.section(y)
+        for side in (-1, 1):
+            pos = Vector((side * rx * 0.86, y, oz + rz * 0.3))
+            if not single:
+                self.mb.add(p_ico(1), white, loc=pos, scale=(0.08 * size, 0.17 * size, 0.17 * size))
+            self.mb.add(p_ico(1), iris, loc=pos + Vector((side * 0.05, -0.02, 0)),
+                        scale=(0.07 * size, 0.1 * size, 0.1 * size))
+
+    def tail(self, color=None, style="fork"):
+        color = color or darker(self.color, 0.75)
+        L, H = self.L, self.H
+        y0 = L * 0.47
+        tl = L * 0.3
+        if style == "leaf":
+            for k, a in enumerate((-0.6, -0.2, 0.2, 0.6)):
+                leaf = [(0, 0), (tl * 0.45, tl * 0.18), (tl, 0), (tl * 0.45, -tl * 0.18)]
+                self.mb.add(p_prism(leaf, 0.05, "YZ"), (70 + k * 12, 160 + k * 8, 60), loc=(0, y0, 0), rot=(a, 0, 0))
             return
-        bm = p_sphere(14, 9)
+        if style == "flame":
+            for k in range(5):
+                a = -0.7 + k * 0.35
+                pts = [(0, -0.12), (tl * (0.8 + 0.3 * (k % 2)), 0), (0, 0.12)]
+                self.mb.add(p_prism(pts, 0.05, "YZ"), (255, 120 + k * 20, 20), loc=(0, y0, 0), rot=(a, 0, 0))
+            return
+        pts = [(0, 0), (tl, H * 0.55), (tl * 0.7, H * 0.18), (tl * 0.62, 0), (tl * 0.7, -H * 0.18), (tl, -H * 0.55)]
+        self.mb.add(p_prism(pts, 0.07, "YZ"), color, loc=(0, y0, 0))
+
+    def dorsal(self, color=None, spikes=0):
+        color = color or darker(self.color, 0.75)
+        L, H = self.L, self.H
+        _, rz, oz = self.section(-L * 0.05)
+        top = oz + rz * 0.85
+        if spikes:
+            for i in range(spikes):
+                y = -L * 0.2 + i * L * 0.5 / max(1, spikes - 1)
+                _, rzi, ozi = self.section(y)
+                h = H * (0.5 - abs(i - spikes / 2) * 0.05)
+                pts = [(-0.12, 0), (0.2, h), (0.18, 0)]
+                self.mb.add(p_prism(pts, 0.06), color, loc=(0, y, ozi + rzi * 0.8))
+            return
+        pts = [(-L * 0.12, 0), (L * 0.02, H * 0.42), (L * 0.2, H * 0.3), (L * 0.24, 0)]
+        self.mb.add(p_prism(pts, 0.06), color, loc=(0, 0, top))
+
+    def side_fins(self, color=None, style="flat"):
+        color = color or darker(self.color, 0.75)
+        y = -self.L * 0.12
+        rx, rz, oz = self.section(y)
+        s = self.L / 3.2
+        for side in (-1, 1):
+            # nageoire pectorale : plaque verticale (plan YZ) inclinée vers l'extérieur et vers le bas
+            if style == "leaf":
+                pts = [(0, 0), (0.25 * s, -0.12 * s), (0.7 * s, -0.42 * s), (0.2 * s, -0.4 * s)]
+            else:
+                pts = [(0, 0), (0.45 * s, -0.12 * s), (0.6 * s, -0.42 * s), (0.12 * s, -0.36 * s)]
+            self.mb.add(p_prism(pts, 0.05, "YZ"), color, loc=(side * rx * 0.9, y, oz - rz * 0.35),
+                        rot=(0, side * 0.75, 0))
+        # nageoire ventrale
+        pts = [(0, 0), (self.L * 0.15, -self.H * 0.25), (self.L * 0.2, 0)]
+        _, rz2, oz2 = self.section(self.L * 0.15)
+        self.mb.add(p_prism(pts, 0.05), color, loc=(0, self.L * 0.1, oz2 - rz2 * 0.85))
+
+    def band(self, y, thickness, color, grow=1.04):
+        rx, rz, oz = self.section(y)
+        if rx < 0.03:
+            return
+        bm = p_cyl(8)
         for v in bm.verts:
-            v.co.x *= W / 2
-            v.co.y *= L / 2
-            v.co.z *= H / 2
-            t = v.co.y / (L / 2)
-            if t > 0:  # queue plus fine
-                f = 1 - 0.55 * t
-                v.co.x *= f
-                v.co.z *= f
-        self.parts["body"] = self.b.add("Body", bm, color, mat, emission=emission, alpha=alpha)
-        if self.shape != "octopus" and alpha >= 1:
-            bm = p_sphere(12, 7)
-            self.b.add("Belly", bm, lighter(color, 0.45), mat,
-                       loc=(0, -L * 0.05, -H * 0.17), scale=(W * 0.43, L * 0.4, H * 0.3))
+            v.co.x, v.co.y, v.co.z = v.co.x, v.co.z, v.co.y
+        self.mb.add(bm, color, loc=(0, y, oz), rot=(0, 0, math.pi / 8), scale=(rx * grow, thickness / 2, rz * grow))
 
-    def tail(self, color=None, mat="SmoothPlastic", emission=0.0, ragged=False):
-        color = color or darker(self.color, 0.75)
-        L, H = self.L, self.H
-        tl = L * 0.32
-        y0 = L / 2 - 0.15
-        pts = [(y0, 0), (y0 + tl, H * 0.5), (y0 + tl * 0.65, 0.0), (y0 + tl, -H * 0.5)]
-        if ragged:
-            pts = [(y0, 0), (y0 + tl, H * 0.5), (y0 + tl * 0.8, H * 0.2), (y0 + tl * 0.95, H * 0.05),
-                   (y0 + tl * 0.7, 0.0), (y0 + tl * 0.95, -H * 0.1), (y0 + tl, -H * 0.5)]
-        self.b.add("Fin_Tail", p_prism(pts, 0.07), color, mat, emission=emission)
-
-    def dorsal(self, color=None, mat="SmoothPlastic", emission=0.0, spiky=False):
-        color = color or darker(self.color, 0.75)
-        L, H = self.L, self.H
-        top = H * 0.45
-        if spiky:
-            pts = [(-L * 0.2, top)]
-            for i in range(5):
-                y = -L * 0.2 + i * L * 0.1
-                pts.append((y + L * 0.03, top + H * 0.45))
-                pts.append((y + L * 0.08, top + H * 0.1))
-            pts.append((L * 0.3, top - 0.05))
-        else:
-            pts = [(-L * 0.12, top), (L * 0.05, top + H * 0.4), (L * 0.25, top - 0.05)]
-        self.b.add("Fin_Dorsal", p_prism(pts, 0.06), color, mat, emission=emission)
-
-    def side_fins(self, color=None, mat="SmoothPlastic", emission=0.0):
-        color = color or darker(self.color, 0.75)
-        W, L, H = self.W, self.L, self.H
-        for side in (-1, 1):
-            pts = [(0, 0), (0.55, 0.25), (0.45, -0.15)]
-            self.b.add("Fin_Side", p_prism(pts, 0.05, "XY"), color, mat, emission=emission,
-                       loc=(side * W * 0.42, -L * 0.08, -H * 0.18),
-                       rot=(0, side * 0.5, 0 if side > 0 else math.pi), scale=(1, 1, 1))
-
-    def eyes(self, iris=(15, 15, 15), glow=False, big=1.0):
-        W, L, H = self.W, self.L, self.H
-        for side in (-1, 1):
-            pos = Vector((side * W * 0.36, -L * 0.33, H * 0.13))
-            self.b.add("Eye_White", p_ico(1), (255, 255, 255), "SmoothPlastic", loc=pos,
-                       scale=(0.17 * big,) * 3)
-            self.b.add("Eye", p_ico(1), iris, "Neon" if glow else "SmoothPlastic",
-                       loc=pos + Vector((side * 0.08, -0.04, 0)), scale=(0.1 * big,) * 3,
-                       emission=3.0 if glow else 0.0)
-
-    def mouth_teeth(self, n=5, color=(250, 250, 240)):
-        W, L, H = self.W, self.L, self.H
-        for i in range(n):
-            x = (i - (n - 1) / 2) * W * 0.15
-            self.b.add("Tooth", p_cone(4, 0.05, 0.0, 0.2), color, "SmoothPlastic",
-                       loc=(x, -L * 0.47, -H * 0.05), rot=(math.pi, 0, 0))
-
-    def band(self, y, thickness, color, mat="SmoothPlastic", emission=0.0, grow=1.06):
-        rx, rz = self.radius_at(y)
-        if rx <= 0.02:
-            return
-        self.b.add("Band", p_cyl(14), color, mat, loc=(0, y, 0), rot=(math.pi / 2, 0, 0),
-                   scale=(rx * grow, rz * grow, thickness / 2), emission=emission)
-
-    def on_surface(self, y, angle):
-        """Point à la surface du corps (angle 0 = dessus, pi/2 = côté droit)."""
-        rx, rz = self.radius_at(y)
-        return Vector((math.sin(angle) * rx, y, math.cos(angle) * rz))
-
-    def standard(self, **kw):
-        self.body(kw.get("mat", "SmoothPlastic"), kw.get("color"), kw.get("emission", 0.0), kw.get("alpha", 1.0))
-        self.tail(kw.get("fin_color"), kw.get("fin_mat", "SmoothPlastic"), kw.get("fin_emission", 0.0),
-                  kw.get("ragged", False))
-        self.dorsal(kw.get("fin_color"), kw.get("fin_mat", "SmoothPlastic"), kw.get("fin_emission", 0.0),
-                    kw.get("spiky", False))
-        self.side_fins(kw.get("fin_color"), kw.get("fin_mat", "SmoothPlastic"), kw.get("fin_emission", 0.0))
-        self.eyes(kw.get("iris", (15, 15, 15)), kw.get("glow_eyes", False), kw.get("big_eyes", 1.0))
+    def standard(self, color=None, fin=None, iris=(20, 20, 20), tail="fork", spikes=0, fins="flat", eye=1.0):
+        self.body(color)
+        self.mouth()
+        self.tail(fin, tail)
+        self.dorsal(fin, spikes)
+        self.side_fins(fin, fins)
+        self.eyes(iris, size=eye)
 
 
 # --------------------------------------------------------------------------- styles
@@ -329,368 +336,310 @@ def style_basic(f):
     f.standard()
 
 
-def style_crystal(f):
-    # Poisson Cristallin / Cristal de Glace / Cristal de Feu
-    c = f.color
-    f.standard(mat="Glass", color=lighter(c, 0.25), fin_color=lighter(c, 0.1), fin_mat="Glass",
-               fin_emission=0.5, glow_eyes=True, iris=darker(c, 0.6))
-    r = f.rng
-    for i in range(7):
-        y = -f.L * 0.3 + i * f.L * 0.09
-        p = f.on_surface(y, r.uniform(-0.5, 0.5))
-        h = r.uniform(0.4, 1.0)
-        f.b.add("Crystal", p_cone(5, 0.14, 0.0, h), lighter(c, 0.35), "Glass",
-                loc=p + Vector((0, 0, h * 0.35)), rot=(r.uniform(-0.6, 0.2), r.uniform(-0.4, 0.4), r.uniform(0, 6)),
-                emission=0.8)
-    for side in (-1, 1):  # gemmes sur les flancs
-        for y in (-0.1, 0.35):
-            f.b.add("Gem", p_ico(0), darker(c, 0.6), "Neon", loc=f.on_surface(y * f.L * 0.6, side * math.pi / 2),
-                    scale=(0.12, 0.2, 0.2), emission=2.0)
-    for i in range(3):  # éclats sous le ventre
-        p = f.on_surface(-f.L * 0.1 + i * 0.4, math.pi)
-        f.b.add("Crystal", p_cone(5, 0.12, 0.0, 0.5), lighter(c, 0.4), "Glass", loc=p, rot=(math.pi + 0.4, 0, i), emission=0.8)
+def style_lava(f):
+    # Poisson Volcanique : roche noire + glyphes de lave + nageoires de feu (référence n°1)
+    rock, lava = (50, 42, 42), (255, 110, 25)
+    f.standard(color=rock, fin=lava, iris=lava, tail="flame", spikes=0)
+    for side in (-1, 1):
+        x_of = lambda y: f.section(y)[0] * side * 1.02
+        glyphs = [(-0.22, 0.12, 0.3, 0.05), (-0.05, 0.2, 0.05, 0.25), (0.05, 0.0, 0.25, 0.05),
+                  (0.18, 0.15, 0.05, 0.28), (0.25, -0.1, 0.2, 0.05), (-0.15, -0.25, 0.25, 0.05),
+                  (0.32, 0.05, 0.12, 0.05)]
+        for (gy, gz, ly, lz) in glyphs:
+            y = gy * f.L
+            rx, rz, oz = f.section(y)
+            f.mb.add(p_cube(), lava, loc=(x_of(y), y, oz + gz * rz * 2), scale=(0.05, ly * f.L * 0.5, lz * rz * 2))
+        # plaque de tête lumineuse (chevron)
+        y = -f.L * 0.22
+        rx, rz, oz = f.section(y)
+        for sz in (-1, 1):
+            f.mb.add(p_cube(), lava, loc=(side * rx * 1.02, y + 0.12, oz + sz * rz * 0.35), rot=(sz * 0.6, 0, 0), scale=(0.05, 0.08, rz * 0.8))
+    # nageoire dorsale en flammes
+    for i in range(4):
+        y = -f.L * 0.15 + i * f.L * 0.12
+        _, rz, oz = f.section(y)
+        pts = [(-0.15, 0), (0.25, 0.55 + 0.15 * (i % 2)), (0.2, 0)]
+        f.mb.add(p_prism(pts, 0.06), (255, 90 + i * 30, 20), loc=(0, y, oz + rz * 0.8))
 
 
 def style_ice(f):
-    c = f.color
-    f.standard(mat="Ice", fin_color=lighter(c, 0.3), fin_mat="Ice", spiky=True)
-    for i in range(5):
-        y = -f.L * 0.3 + i * f.L * 0.14
-        p = f.on_surface(y, 0)
-        f.b.add("IceSpike", p_cone(4, 0.12, 0.0, 0.8), lighter(c, 0.45), "Ice", loc=p + Vector((0, 0, 0.3)),
-                rot=(-0.5, 0, 0))
-    for i in range(4):  # pics sous le ventre
-        p = f.on_surface(-f.L * 0.15 + i * 0.4, math.pi)
-        f.b.add("IceSpike", p_cone(4, 0.07, 0.0, 0.35), lighter(c, 0.5), "Ice", loc=p, rot=(math.pi + 0.3, 0, 0))
-
-
-def style_lava(f):
-    # Poisson Volcanique : roche sombre + fissures de lave
-    lava = (255, 110, 20)
-    f.standard(mat="Basalt", fin_color=lava, fin_mat="Neon", fin_emission=3.0, glow_eyes=True, iris=(255, 230, 60))
-    r = f.rng
-    for i in range(10):  # plaques de roche
-        y = r.uniform(-f.L * 0.35, f.L * 0.35)
-        ang = r.uniform(-2.2, 2.2)
-        p = f.on_surface(y, ang)
-        f.b.add("Rock", p_cube(), darker(f.color, 1.2), "Basalt", loc=p, rot=(r.random(), r.random(), r.random()),
-                scale=(0.35, 0.35, 0.18))
-    for i in range(6):  # fissures
-        y = -f.L * 0.3 + i * f.L * 0.12
-        f.band(y, 0.04, lava, "Neon", emission=4.0, grow=1.03)
-
-
-def style_fire(f):
-    # Poisson de Feu : nageoires en flammes
-    orange, yellow = (255, 120, 20), (255, 210, 60)
-    f.standard(mat="SmoothPlastic", fin_color=orange, fin_mat="Neon", fin_emission=3.0, glow_eyes=True,
-               iris=(255, 240, 120))
-    r = f.rng
-    L, H = f.L, f.H
-    for i in range(9):  # flammes le long du dos et de la queue
-        y = -L * 0.15 + i * L * 0.11
-        h = r.uniform(0.6, 1.3)
-        pts = [(y - 0.2, 0), (y + 0.35, h), (y + 0.2, 0)]
-        f.b.add("Flame", p_prism(pts, 0.05), yellow if i % 2 else orange, "Neon",
-                loc=(0, 0, f.radius_at(y)[1] * 0.8), emission=4.0)
-    f.b.add("Beak", p_cone(4, 0.2, 0.0, 0.5), (255, 190, 40), "SmoothPlastic", loc=(0, -L * 0.53, -H * 0.05),
-            rot=(math.pi / 2, 0, 0))
+    # Poisson de Neige : cristal à facettes + pics de glace (référence n°2)
+    ice = (170, 215, 255)
+    f.standard(color=ice, fin=lighter(ice, 0.3), iris=(30, 40, 90), spikes=0, eye=1.2)
+    for i in range(6):
+        y = -f.L * 0.25 + i * f.L * 0.12
+        _, rz, oz = f.section(y)
+        h = 0.55 + 0.25 * math.sin(i * 1.3)
+        f.mb.add(p_cone(4, 0.14, 0.0, h), lighter(ice, 0.45), loc=(0, y, oz + rz * 0.8 + h * 0.4), rot=(-0.35, 0, 0.785))
+    for i in range(4):
+        y = -f.L * 0.15 + i * f.L * 0.15
+        _, rz, oz = f.section(y)
+        f.mb.add(p_cone(4, 0.08, 0.0, 0.35), lighter(ice, 0.5), loc=(0, y, oz - rz * 0.9 - 0.12), rot=(math.pi + 0.3, 0, 0.785))
+    for side in (-1, 1):
+        for y in (-0.05, 0.12, 0.27):
+            p = f.surface(y * f.L, side * math.pi / 2, 1.0)
+            f.mb.add(p_cone(4, 0.12, 0.0, 0.28), lighter(ice, 0.6), loc=p, rot=(0, side * math.pi / 2, 0.785))
 
 
 def style_forest(f):
-    # Poisson de la Forêt : bûche moussue + feuilles
-    green = (80, 170, 60)
-    f.standard(mat="Wood", fin_color=green, fin_mat="Grass")
+    # Poisson de la Forêt : bûche moussue + feuilles + branche (référence n°3)
+    wood, leaf = (105, 80, 45), (80, 165, 60)
+    f.standard(color=wood, fin=leaf, iris=(20, 20, 20), tail="leaf", fins="leaf")
+    # écorce : rainures sombres
+    for side in (-1, 1):
+        for gy, gz in ((-0.1, 0.2), (0.1, -0.1), (0.25, 0.15), (-0.2, -0.25)):
+            y = gy * f.L
+            rx, rz, oz = f.section(y)
+            f.mb.add(p_cube(), darker(wood, 0.7), loc=(side * rx * 1.01, y, oz + gz * rz * 2), scale=(0.04, f.L * 0.08, 0.04))
+    # feuilles sur le dos
+    for i in range(4):
+        y = -f.L * 0.15 + i * f.L * 0.1
+        _, rz, oz = f.section(y)
+        leafp = [(0, 0), (0.15, 0.3), (0, 0.65), (-0.15, 0.3)]
+        f.mb.add(p_prism(leafp, 0.04, "YZ"), (70 + i * 10, 160 + i * 10, 55), loc=(0, y, oz + rz * 0.8), rot=(-0.3, 0, 0))
+    # branche
+    y = f.L * 0.12
+    _, rz, oz = f.section(y)
+    base = Vector((0.05, y, oz + rz * 0.8))
+    tip = base + Vector((0.1, 0.25, 0.6))
+    d = tip - base
+    f.mb.add(p_cyl(5), darker(wood, 0.8), loc=(base + tip) / 2, rot=d.to_track_quat("Z", "Y").to_euler(), scale=(0.05, 0.05, d.length / 2))
+    f.mb.add(p_cyl(5), darker(wood, 0.8), loc=tip + Vector((0.1, 0.05, 0.12)), rot=(0.5, 0.6, 0), scale=(0.035, 0.035, 0.15))
+    # mousse
+    _, rz, oz = f.section(-f.L * 0.05)
+    f.mb.add(p_ico(1), (90, 145, 50), loc=(0, -f.L * 0.05, oz + rz * 0.75), scale=(f.W * 0.35, f.L * 0.18, 0.12))
+
+
+def style_crystal(f):
+    c = f.color
+    f.standard(color=lighter(c, 0.2), fin=lighter(c, 0.4), iris=darker(c, 0.5))
     r = f.rng
-    leaf = [(0, 0), (0.25, 0.12), (0.6, 0), (0.25, -0.12)]
-    for i in range(8):
-        y = r.uniform(-f.L * 0.3, f.L * 0.45)
-        p = f.on_surface(y, r.uniform(-1.2, 1.2))
-        f.b.add("Leaf", p_prism(leaf, 0.03, "XY"), (70 + r.randint(0, 40), 160 + r.randint(0, 40), 60), "Grass",
-                loc=p, rot=(r.uniform(-0.5, 0.5), r.uniform(-0.8, 0.8), r.uniform(0, 6)), scale=(1.4, 1.4, 1))
-    for i in range(3):  # brindilles
-        p = f.on_surface(-f.L * 0.1 + i * 0.5, r.uniform(-0.5, 0.5))
-        f.b.add("Twig", p_cyl(5), (100, 70, 40), "Wood", loc=p + Vector((0, 0, 0.3)), rot=(r.uniform(-0.6, 0.6), 0.3, 0),
-                scale=(0.05, 0.05, 0.4))
-    f.b.add("Moss", p_sphere(10, 6), (90, 140, 50), "Grass", loc=(0, -f.L * 0.05, f.H * 0.38),
-            scale=(f.W * 0.4, f.L * 0.3, 0.12))
+    for i in range(7):
+        y = -f.L * 0.28 + i * f.L * 0.09
+        p = f.surface(y, r.uniform(-0.5, 0.5))
+        h = r.uniform(0.4, 0.95)
+        f.mb.add(p_cone(5, 0.13, 0.0, h), lighter(c, 0.45), loc=p + Vector((0, 0, h * 0.35)),
+                 rot=(r.uniform(-0.6, 0.2), r.uniform(-0.4, 0.4), r.uniform(0, 6)))
+    for side in (-1, 1):
+        for y in (-0.08, 0.15):
+            f.mb.add(p_ico(0), darker(c, 0.65), loc=f.surface(y * f.L, side * math.pi / 2), scale=(0.08, 0.18, 0.18))
+
+
+def style_fire(f):
+    orange, yellow = (255, 120, 20), (255, 210, 60)
+    f.standard(fin=orange, iris=(255, 240, 120), tail="flame")
+    for i in range(7):
+        y = -f.L * 0.15 + i * f.L * 0.09
+        _, rz, oz = f.section(y)
+        h = f.rng.uniform(0.5, 1.1)
+        pts = [(-0.15, 0), (0.3, h), (0.18, 0)]
+        f.mb.add(p_prism(pts, 0.05), yellow if i % 2 else orange, loc=(0, y, oz + rz * 0.8))
+    rx, rz, oz = f.section(-f.L * 0.47)
+    f.mb.add(p_cone(4, 0.18, 0.0, 0.45), (255, 190, 40), loc=(0, -f.L * 0.55, oz - 0.05), rot=(math.pi / 2, 0, 0.785))
 
 
 def style_toxic(f):
-    # Poisson Toxique : bulles vertes + épines
     green = (130, 255, 60)
-    f.standard(fin_color=(150, 200, 120), ragged=True, spiky=True, glow_eyes=True, iris=green)
+    f.standard(fin=(150, 200, 120), spikes=5, iris=green)
     r = f.rng
-    for i in range(7):
-        p = f.on_surface(r.uniform(-f.L * 0.3, f.L * 0.25), r.uniform(-0.8, 0.8))
-        s = r.uniform(0.12, 0.28)
-        f.b.add("Blob", p_ico(1), green, "Neon", loc=p, scale=(s, s, s), emission=2.5)
+    for _ in range(7):
+        p = f.surface(r.uniform(-f.L * 0.3, f.L * 0.25), r.uniform(-0.8, 0.8))
+        s = r.uniform(0.1, 0.22)
+        f.mb.add(p_ico(1), green, loc=p, scale=(s, s, s))
     for i in range(5):
-        p = f.on_surface(-f.L * 0.2 + i * 0.35, math.pi)
-        f.b.add("Spike", p_cone(4, 0.06, 0.0, 0.35), (200, 200, 170), "SmoothPlastic", loc=p, rot=(math.pi + 0.3, 0, 0))
-    f.mouth_teeth(5)
+        y = -f.L * 0.45 + i * 0.07
+        rx, rz, oz = f.section(y)
+        f.mb.add(p_cone(4, 0.04, 0.0, 0.18), (240, 240, 220), loc=(-0.15 + i * 0.07, y, oz - rz * 0.4), rot=(math.pi, 0, 0))
 
 
 def style_steampunk(f):
-    # Poisson Steampunk : sous-marin en cuivre
-    copper, brass = (180, 110, 60), (200, 150, 70)
-    f.body("CorrodedMetal", copper)
+    copper, brass = (180, 110, 60), (205, 150, 70)
+    f.body(copper, belly=False)
     L, H, W = f.L, f.H, f.W
-    f.b.add("Nose", p_cyl(10), (110, 110, 115), "Metal", loc=(0, -L * 0.6, 0), rot=(math.pi / 2, 0, 0),
-            scale=(0.3, 0.3, 0.25))
-    f.b.add("Chimney", p_cyl(8), darker(copper, 0.8), "Metal", loc=(0, -L * 0.05, H * 0.75), scale=(0.18, 0.18, 0.35))
-    f.b.add("Pipe", p_cyl(6), brass, "Metal", loc=(0, -L * 0.25, H * 0.62), rot=(math.pi / 2, 0, 0),
-            scale=(0.07, 0.07, 0.35))
+    f.mb.add(p_cyl(8), (110, 110, 115), loc=(0, -L * 0.58, 0), rot=(math.pi / 2, 0, 0), scale=(0.3, 0.3, 0.2))
+    f.mb.add(p_cyl(8), darker(copper, 0.8), loc=(0, -L * 0.05, H * 0.72), scale=(0.18, 0.18, 0.3))
     for side in (-1, 1):
-        f.b.add("Porthole", p_cyl(12), (120, 200, 230), "Glass", loc=(side * W * 0.52, -L * 0.25, H * 0.1),
-                rot=(0, math.pi / 2, 0), scale=(0.25, 0.25, 0.05))
-        for k, y in enumerate((0.05, 0.4)):  # engrenages
-            gy = y * L * 0.6
-            f.b.add("Gear", p_cyl(12), brass, "Metal", loc=(side * W * 0.55, gy, -H * 0.15), rot=(0, math.pi / 2, 0),
-                    scale=(0.3, 0.3, 0.05))
-            for t in range(8):
-                a = t / 8 * math.pi * 2
-                f.b.add("GearTooth", p_cube(), brass, "Metal",
-                        loc=(side * W * 0.55, gy + math.cos(a) * 0.33, -H * 0.15 + math.sin(a) * 0.33),
-                        rot=(a, 0, 0), scale=(0.08, 0.08, 0.1))
-        f.b.add("Gauge", p_cyl(10), (240, 235, 220), "SmoothPlastic", loc=(side * W * 0.55, L * 0.2, H * 0.25),
-                rot=(0, math.pi / 2, 0), scale=(0.15, 0.15, 0.04))
-    for i in range(3):  # hélice
-        pts = [(0, 0), (0.12, 0.6), (-0.12, 0.6)]
-        f.b.add("Propeller", p_prism(pts, 0.05, "XZ"), brass, "Metal", loc=(0, L * 0.58, 0), rot=(0, i * 2 * math.pi / 3, 0))
+        f.mb.add(p_cyl(10), (120, 200, 230), loc=(side * W * 0.5, -L * 0.25, H * 0.1), rot=(0, math.pi / 2, 0), scale=(0.25, 0.25, 0.05))
+        for gy in (0.05, 0.25):
+            f.mb.add(p_cyl(8), brass, loc=(side * W * 0.52, gy * L, -H * 0.12), rot=(0, math.pi / 2, 0), scale=(0.28, 0.28, 0.05))
+            for t in range(6):
+                a = t / 6 * math.pi * 2
+                f.mb.add(p_cube(), brass, loc=(side * W * 0.52, gy * L + math.cos(a) * 0.32, -H * 0.12 + math.sin(a) * 0.32),
+                         rot=(a, 0, 0), scale=(0.08, 0.08, 0.1))
+    for i in range(3):
+        pts = [(0, 0), (0.12, 0.55), (-0.12, 0.55)]
+        f.mb.add(p_prism(pts, 0.05, "XZ"), brass, loc=(0, L * 0.55, 0), rot=(0, i * 2 * math.pi / 3, 0))
+    f.eyes(size=0.8, single=True)
 
 
 def style_space(f):
-    # Poisson de l'Espace : corps nuit étoilée
     c = f.color
-    f.standard(mat="Neon", color=darker(c, 0.7), emission=0.6, fin_color=(150, 110, 255), fin_mat="Glass",
-               fin_emission=1.0, glow_eyes=True, iris=(220, 220, 255))
+    f.standard(color=darker(c, 0.8), fin=(150, 110, 255), iris=(220, 220, 255))
     r = f.rng
-    for i in range(18):
-        p = f.on_surface(r.uniform(-f.L * 0.4, f.L * 0.4), r.uniform(-2.5, 2.5))
-        s = r.uniform(0.03, 0.08)
-        f.b.add("Star", p_ico(0), (255, 255, 255), "Neon", loc=p, scale=(s, s, s), emission=5.0)
+    for _ in range(18):
+        p = f.surface(r.uniform(-f.L * 0.4, f.L * 0.4), r.uniform(-2.5, 2.5), 1.01)
+        s = r.uniform(0.03, 0.07)
+        f.mb.add(p_ico(0), (255, 255, 255), loc=p, scale=(s, s, s))
 
 
 def style_storm(f):
-    # Poisson Tempête : nuages + éclairs
-    f.standard(fin_color=(80, 85, 100), glow_eyes=True, iris=(255, 240, 80))
-    f.mouth_teeth(6)
+    f.standard(fin=(80, 85, 100), iris=(255, 240, 80))
     r = f.rng
     for i in range(6):
-        p = f.on_surface(r.uniform(-f.L * 0.3, f.L * 0.4), r.uniform(-1.5, 1.5))
-        f.b.add("Bolt", p_cube(), (255, 240, 80) if i % 2 else (90, 220, 255), "Neon", loc=p,
-                rot=(r.random() * 3, r.random() * 3, r.random() * 3), scale=(0.04, 0.6, 0.04), emission=5.0)
-    for i in range(6):
-        p = f.on_surface(r.uniform(0, f.L * 0.5), r.uniform(-1, 1))
-        s = r.uniform(0.3, 0.55)
-        f.b.add("Cloud", p_ico(1), (115, 120, 135), "SmoothPlastic", loc=p + Vector((0, 0.2, 0.15)), scale=(s, s, s * 0.8))
+        p = f.surface(r.uniform(-f.L * 0.3, f.L * 0.4), r.uniform(-1.5, 1.5), 1.01)
+        f.mb.add(p_cube(), (255, 240, 80) if i % 2 else (90, 220, 255), loc=p,
+                 rot=(r.random() * 3, r.random() * 3, r.random() * 3), scale=(0.04, 0.5, 0.04))
+    for _ in range(5):
+        p = f.surface(r.uniform(0, f.L * 0.45), r.uniform(-1, 1))
+        s = r.uniform(0.25, 0.45)
+        f.mb.add(p_ico(1), (115, 120, 135), loc=p + Vector((0, 0.15, 0.15)), scale=(s, s, s * 0.8))
 
 
 def style_electric(f):
-    # Poisson Électrique : circuits néon
     cyan = (60, 220, 255)
-    f.standard(fin_color=cyan, fin_mat="Neon", fin_emission=2.0, glow_eyes=True, iris=cyan)
+    f.standard(color=(30, 40, 60), fin=cyan, iris=cyan)
     for i in range(6):
-        f.band(-f.L * 0.3 + i * f.L * 0.12, 0.05, cyan, "Neon", emission=3.0, grow=1.03)
-    for side in (-1, 1):
-        f.b.add("Circuit", p_cube(), cyan, "Neon", loc=(side * f.W * 0.4, 0, 0), scale=(0.03, f.L * 0.6, 0.04),
-                emission=3.0)
+        f.band(-f.L * 0.3 + i * f.L * 0.12, 0.05, cyan, 1.02)
 
 
 def style_candy(f):
-    # Poisson Candy : bonbon menthe + sucres colorés
-    f.standard(color=(255, 235, 235), fin_color=(255, 110, 160), fin_mat="Glass", fin_emission=0.3)
-    for y in (-0.05, 0.35):
-        yy = y * f.L
-        rx, rz = f.radius_at(yy)
-        for side in (-1, 1):
-            f.b.add("Swirl", p_cyl(16), (255, 255, 255), "SmoothPlastic", loc=(side * rx * 0.85, yy, 0),
-                    rot=(0, math.pi / 2, 0), scale=(rz * 0.8, rz * 0.8, 0.06))
-            for k in range(4):
-                f.b.add("SwirlRed", p_prism([(0, 0), (rz * 0.8, 0.12), (rz * 0.8, -0.25)], 0.03, "YZ"),
-                        (225, 30, 50), "SmoothPlastic", loc=(side * (rx * 0.85 + 0.04), yy, 0), rot=(k * math.pi / 2, 0, 0))
-    colors = [(80, 200, 255), (255, 220, 60), (120, 230, 90), (200, 100, 255), (255, 120, 40)]
+    f.standard(color=(255, 235, 235), fin=(255, 110, 160))
+    for y in (-0.05, 0.25):
+        f.band(y * f.L, 0.25, (225, 30, 50), 1.03)
+    colors = [(80, 200, 255), (255, 220, 60), (120, 230, 90), (200, 100, 255)]
     r = f.rng
-    for i in range(14):
-        p = f.on_surface(r.uniform(-f.L * 0.35, f.L * 0.4), r.uniform(-1.4, 1.4))
-        f.b.add("Sprinkle", p_ico(0), colors[i % 5], "SmoothPlastic", loc=p, scale=(0.07, 0.07, 0.07))
+    for i in range(12):
+        p = f.surface(r.uniform(-f.L * 0.35, f.L * 0.4), r.uniform(-1.4, 1.4), 1.01)
+        f.mb.add(p_ico(0), colors[i % 4], loc=p, scale=(0.06, 0.06, 0.06))
 
 
 def style_sand(f):
-    # Poisson des Sables : épines + queue de scorpion
-    f.standard(fin_color=lighter(f.color, 0.2), spiky=True, iris=(200, 170, 60))
-    r = f.rng
-    for i in range(6):
-        p = f.on_surface(r.uniform(-f.L * 0.3, f.L * 0.3), r.uniform(-1.6, 1.6))
-        f.b.add("Rock", p_cube(), darker(f.color, 0.85), "Sand", loc=p, rot=(r.random(), r.random(), r.random()),
-                scale=(0.2, 0.2, 0.12))
+    f.standard(fin=lighter(f.color, 0.2), spikes=6, iris=(200, 170, 60))
     y, z = f.L * 0.45, f.H * 0.3
     for i in range(5):
-        s = 0.22 - i * 0.025
-        f.b.add("Stinger", p_ico(1), darker(f.color, 0.9), "Sand", loc=(0, y, z), scale=(s, s, s))
-        y -= 0.12
-        z += 0.3
-    f.b.add("Stinger", p_cone(5, 0.1, 0.0, 0.35), darker(f.color, 0.6), "Sand", loc=(0, y - 0.1, z - 0.05),
-            rot=(2.2, 0, 0))
-    for side in (-1, 1):  # barbillons
-        f.b.add("Whisker", p_cyl(4), darker(f.color, 0.8), "Sand", loc=(side * 0.2, -f.L * 0.5, -f.H * 0.2),
-                rot=(1.2, side * 0.6, 0), scale=(0.025, 0.025, 0.3))
+        s = 0.2 - i * 0.02
+        f.mb.add(p_ico(1), darker(f.color, 0.9), loc=(0, y, z), scale=(s, s, s))
+        y -= 0.1
+        z += 0.28
+    f.mb.add(p_cone(4, 0.09, 0.0, 0.32), darker(f.color, 0.6), loc=(0, y - 0.08, z - 0.05), rot=(2.2, 0, 0))
 
 
 def style_pirate(f):
-    f.standard(fin_color=(130, 90, 50))
-    L, H, W = f.L, f.H, f.W
+    f.standard(fin=(130, 90, 50))
     for i in range(3):
-        f.band(-L * 0.05 + i * L * 0.13, 0.18, (25, 25, 25))
-    f.b.add("Bandana", p_sphere(12, 6), (200, 30, 30), "Fabric", loc=(0, -L * 0.3, H * 0.28), scale=(W * 0.55, L * 0.16, H * 0.2))
-    f.b.add("BandanaKnot", p_ico(1), (200, 30, 30), "Fabric", loc=(0, -L * 0.15, H * 0.45), scale=(0.15, 0.15, 0.15))
-    f.b.add("EyePatch", p_cyl(10), (10, 10, 10), "Fabric", loc=(W * 0.45, -L * 0.33, H * 0.13), rot=(0, math.pi / 2, 0),
-            scale=(0.2, 0.2, 0.05))
+        f.band(-f.L * 0.02 + i * f.L * 0.13, 0.16, (25, 25, 25))
+    y = -f.L * 0.3
+    rx, rz, oz = f.section(y)
+    f.mb.add(p_cube(), (200, 30, 30), loc=(0, y, oz + rz * 0.75), scale=(rx * 2.1, f.L * 0.16, 0.2))
+    f.mb.add(p_cyl(8), (10, 10, 10), loc=(rx * 0.95, -f.L * 0.34, oz + rz * 0.3), rot=(0, math.pi / 2, 0), scale=(0.17, 0.17, 0.04))
 
 
 def style_mushroom(f):
-    f.standard(fin_color=darker(f.color, 0.8), iris=(220, 180, 40))
-    f.mouth_teeth(4)
+    f.standard(iris=(220, 180, 40))
     r = f.rng
-    for i in range(4):
-        y = -f.L * 0.2 + i * f.L * 0.15
-        p = f.on_surface(y, r.uniform(-0.4, 0.4))
-        h = r.uniform(0.3, 0.7)
-        f.b.add("Stem", p_cyl(8), (240, 230, 210), "SmoothPlastic", loc=p + Vector((0, 0, h / 2)), scale=(0.08, 0.08, h / 2))
-        cap = p_sphere(10, 6)
-        for v in cap.verts:
-            v.co.z = max(v.co.z, 0)
-        s = r.uniform(0.25, 0.4)
-        f.b.add("Cap", cap, (220, 60, 40), "SmoothPlastic", loc=p + Vector((0, 0, h)), scale=(s, s, s * 0.7))
-        f.b.add("CapDot", p_ico(0), (255, 240, 220), "SmoothPlastic", loc=p + Vector((s * 0.4, 0, h + s * 0.5)),
-                scale=(0.05, 0.05, 0.05))
+    for i in range(3):
+        y = -f.L * 0.15 + i * f.L * 0.15
+        p = f.surface(y, r.uniform(-0.3, 0.3))
+        h = r.uniform(0.3, 0.6)
+        f.mb.add(p_cyl(6), (240, 230, 210), loc=p + Vector((0, 0, h / 2)), scale=(0.07, 0.07, h / 2))
+        f.mb.add(p_cone(8, 0.35, 0.05, 0.25), (220, 60, 40), loc=p + Vector((0, 0, h + 0.05)))
 
 
 def style_cloud(f):
-    # Poisson Nuage : boule de nuage avec ailes
-    f.body(color=(200, 230, 255))
-    f.eyes(big=1.3)
+    f.body((200, 230, 255))
+    f.eyes(size=1.3)
     r = f.rng
-    for i in range(8):
-        s = r.uniform(0.35, 0.6)
-        f.b.add("Puff", p_ico(1), (255, 255, 255), "SmoothPlastic",
-                loc=(r.uniform(-0.5, 0.5), f.L * 0.3 + r.uniform(0, 0.7), r.uniform(-0.5, 0.4)), scale=(s, s, s))
+    for _ in range(7):
+        s = r.uniform(0.3, 0.5)
+        f.mb.add(p_ico(1), (255, 255, 255), loc=(r.uniform(-0.4, 0.4), f.L * 0.3 + r.uniform(0, 0.6), r.uniform(-0.4, 0.3)), scale=(s, s, s))
     wing = [(0, 0), (0.4, 0.25), (0.9, 0.5), (0.8, 0.15), (0.6, -0.05)]
     for side in (-1, 1):
-        f.b.add("Wing", p_prism(wing, 0.05, "XZ"), (255, 255, 255), "SmoothPlastic",
-                loc=(side * f.W * 0.35, -f.L * 0.05, f.H * 0.3), scale=(side, 1, 1))
-
-
-def style_octopus(f):
-    # Poulpe des Ombres / Kraken
-    c = f.color
-    f.body("SmoothPlastic", c)
-    f.eyes(iris=(200, 120, 255), glow=True, big=1.4)
-    for i in range(8):
-        a = i / 8 * math.pi * 2
-        d = Vector((math.cos(a), math.sin(a), 0))
-        pos = Vector((0, 0, -f.H * 0.3)) + d * 0.6
-        radius = 0.25
-        for seg in range(4):
-            nxt = pos + d * 0.45 + Vector((0, 0, -0.25 + seg * 0.12))
-            mid = (pos + nxt) / 2
-            direction = (nxt - pos).normalized()
-            rot = direction.to_track_quat("Z", "Y").to_euler()
-            f.b.add("Tentacle", p_cone(8, radius, radius * 0.75, (nxt - pos).length), darker(c, 0.85), "SmoothPlastic",
-                    loc=mid, rot=rot)
-            pos = nxt
-            radius *= 0.75
-    for i in range(10):  # ventouses / taches
-        p = f.on_surface(f.rng.uniform(-0.8, 0.8), f.rng.uniform(-2, 2))
-        f.b.add("Spot", p_ico(0), (160, 100, 220), "Neon", loc=p, scale=(0.07, 0.07, 0.07), emission=1.5)
+        f.mb.add(p_prism(wing, 0.05, "XZ"), (255, 255, 255), loc=(side * f.W * 0.35, -f.L * 0.05, f.H * 0.3), scale=(side, 1, 1))
 
 
 def style_skeleton(f):
-    # Poisson Squelette
     bone = (235, 235, 225)
     L, H, W = f.L, f.H, f.W
-    f.b.add("Spine", p_cyl(6), bone, "SmoothPlastic", loc=(0, L * 0.05, 0), rot=(math.pi / 2, 0, 0), scale=(0.07, 0.07, L * 0.42))
+    f.mb.add(p_cyl(6), bone, loc=(0, L * 0.05, 0), rot=(math.pi / 2, 0, 0), scale=(0.07, 0.07, L * 0.42))
     for i in range(7):
-        y = -L * 0.12 + i * L * 0.09
-        rx, rz = f.radius_at(y)
-        for sgn in (-1, 1):
-            f.b.add("Rib", p_cube(), bone, "SmoothPlastic", loc=(0, y, sgn * rz * 0.5), rot=(0.3 * sgn, 0, 0),
-                    scale=(rx * 1.8, 0.06, rz * 0.9))
-    f.b.add("Skull", p_sphere(10, 7), bone, "SmoothPlastic", loc=(0, -L * 0.35, 0), scale=(W * 0.5, L * 0.18, H * 0.45))
+        y = -L * 0.12 + i * L * 0.08
+        rx, rz, oz = f.section(y)
+        for sz in (-1, 1):
+            f.mb.add(p_cube(), bone, loc=(0, y, sz * rz * 0.5), rot=(0.3 * sz, 0, 0), scale=(rx * 1.8, 0.06, rz * 0.9))
+    f.mb.add(p_ico(1), bone, loc=(0, -L * 0.33, 0), scale=(W * 0.5, L * 0.17, H * 0.45))
     for side in (-1, 1):
-        f.b.add("EyeSocket", p_ico(1), (20, 20, 20), "SmoothPlastic", loc=(side * W * 0.38, -L * 0.38, H * 0.1),
-                scale=(0.15, 0.15, 0.15))
-    f.mouth_teeth(6, bone)
+        f.mb.add(p_ico(1), (20, 20, 20), loc=(side * W * 0.36, -L * 0.37, H * 0.1), scale=(0.14, 0.14, 0.14))
+    for i in range(6):
+        f.mb.add(p_cone(4, 0.05, 0.0, 0.2), bone, loc=(-0.25 + i * 0.1, -L * 0.47, -0.1), rot=(math.pi, 0, 0))
     f.tail(bone)
-    f.dorsal(bone, spiky=True)
+    f.dorsal(bone, spikes=5)
 
 
 def style_rune(f):
-    # Poisson Runique : pierre gravée
-    f.standard(mat="Slate", fin_color=darker(f.color, 0.8), fin_mat="Slate", glow_eyes=True, iris=(255, 200, 60))
+    f.standard(color=(130, 125, 115), fin=(100, 95, 90), iris=(255, 200, 60))
     r = f.rng
-    for i in range(8):
-        p = f.on_surface(r.uniform(-f.L * 0.35, f.L * 0.35), r.choice([-1, 1]) * r.uniform(0.9, 2.0))
-        f.b.add("Plate", p_cube(), darker(f.color, 1.1), "Slate", loc=p, rot=(r.random(), r.random(), r.random()),
-                scale=(0.35, 0.35, 0.12))
+    for _ in range(8):
+        p = f.surface(r.uniform(-f.L * 0.35, f.L * 0.35), r.choice([-1, 1]) * r.uniform(0.9, 2.0))
+        f.mb.add(p_cube(), (140, 135, 125), loc=p, rot=(r.random(), r.random(), r.random()), scale=(0.3, 0.3, 0.1))
     for i in range(8):
         side = 1 if i % 2 else -1
-        p = f.on_surface(-f.L * 0.3 + i * 0.3, side * math.pi / 2)
-        f.b.add("Rune", p_cube(), (255, 200, 60), "Neon", loc=p, rot=(0, 0, r.uniform(-0.5, 0.5)),
-                scale=(0.03, 0.18, 0.06), emission=3.0)
+        f.mb.add(p_cube(), (255, 200, 60), loc=f.surface(-f.L * 0.3 + i * 0.3, side * math.pi / 2, 1.02), scale=(0.03, 0.16, 0.05))
 
 
 def style_coral(f):
-    f.standard(fin_color=(255, 90, 170), fin_mat="SmoothPlastic", iris=(30, 30, 60))
+    f.standard(fin=(255, 90, 170), iris=(30, 30, 60))
     r = f.rng
     colors = [(255, 90, 140), (60, 220, 210), (255, 160, 60)]
-    for i in range(8):
-        p = f.on_surface(r.uniform(-f.L * 0.25, f.L * 0.25), r.uniform(-0.6, 0.6))
-        h = r.uniform(0.3, 0.7)
-        f.b.add("Coral", p_cone(6, 0.07, 0.03, h), colors[i % 3], "SmoothPlastic", loc=p + Vector((0, 0, h / 2)),
-                rot=(r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5), 0))
-        f.b.add("CoralTip", p_ico(0), colors[i % 3], "SmoothPlastic", loc=p + Vector((0, 0, h)), scale=(0.08, 0.08, 0.08))
-    f.b.add("Moss", p_sphere(10, 6), (60, 210, 190), "Grass", loc=(0, 0, f.H * 0.4), scale=(f.W * 0.35, f.L * 0.25, 0.12))
+    for i in range(7):
+        p = f.surface(r.uniform(-f.L * 0.25, f.L * 0.25), r.uniform(-0.6, 0.6))
+        h = r.uniform(0.3, 0.6)
+        f.mb.add(p_cone(5, 0.06, 0.03, h), colors[i % 3], loc=p + Vector((0, 0, h / 2)), rot=(r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5), 0))
 
 
 def style_angler(f):
-    # Lanterne Abyssale
-    f.standard(fin_color=(130, 80, 200), spiky=True, glow_eyes=True, iris=(140, 230, 255), big_eyes=1.4)
-    f.mouth_teeth(7)
+    f.standard(fin=(130, 80, 200), spikes=5, iris=(140, 230, 255), eye=1.4)
     L, H = f.L, f.H
     pos = Vector((0, -L * 0.25, H * 0.45))
-    for i, d in enumerate([Vector((0, -0.2, 0.35)), Vector((0, -0.3, 0.15)), Vector((0, -0.25, -0.15))]):
+    for d in (Vector((0, -0.2, 0.35)), Vector((0, -0.3, 0.15)), Vector((0, -0.25, -0.15))):
         nxt = pos + d
-        mid = (pos + nxt) / 2
-        rot = (nxt - pos).normalized().to_track_quat("Z", "Y").to_euler()
-        f.b.add("Stalk", p_cyl(5), darker(f.color, 0.7), "SmoothPlastic", loc=mid, rot=rot, scale=(0.04, 0.04, d.length / 2))
+        f.mb.add(p_cyl(5), darker(f.color, 0.7), loc=(pos + nxt) / 2, rot=d.to_track_quat("Z", "Y").to_euler(), scale=(0.035, 0.035, d.length / 2))
         pos = nxt
-    f.b.add("Lure", p_ico(1), (150, 230, 255), "Neon", loc=pos, scale=(0.18, 0.18, 0.18), emission=6.0)
-    for i in range(6):
-        f.band(-L * 0.2 + i * L * 0.12, 0.03, (90, 160, 255), "Neon", emission=1.5, grow=1.02)
+    f.mb.add(p_ico(1), (150, 230, 255), loc=pos, scale=(0.16, 0.16, 0.16))
+    for i in range(7):
+        f.mb.add(p_cone(4, 0.05, 0.0, 0.22), (240, 240, 230), loc=(-0.3 + i * 0.1, -L * 0.47, -0.08), rot=(math.pi, 0, 0))
 
 
 def style_gold(f):
-    f.standard(mat="Foil", fin_color=(255, 160, 30), fin_mat="Foil", iris=(30, 20, 10), big_eyes=1.2)
+    f.standard(color=(255, 200, 40), fin=(255, 150, 30), eye=1.2)
     for y in (-0.1, 0.15):
-        f.band(y * f.L, 0.05, (230, 80, 20), "SmoothPlastic", grow=1.02)
-    r = f.rng
-    for i in range(6):
-        p = f.on_surface(r.uniform(-f.L * 0.4, f.L * 0.4), r.uniform(-2, 2)) * 1.2
-        f.b.add("Sparkle", p_ico(0), (255, 245, 180), "Neon", loc=p, scale=(0.05, 0.05, 0.05), emission=6.0)
+        f.band(y * f.L, 0.05, (230, 80, 20), 1.02)
 
 
 def style_bubble(f):
-    f.body("Glass", f.color, alpha=0.5)
-    f.tail(lighter(f.color, 0.3), "Glass")
-    f.side_fins(lighter(f.color, 0.3), "Glass")
-    f.eyes(big=1.3)
+    f.standard(color=f.color, fin=lighter(f.color, 0.3), eye=1.3)
     r = f.rng
-    for i in range(10):
-        s = r.uniform(0.06, 0.22)
-        f.b.add("Bubble", p_ico(1), (210, 255, 255), "Glass",
-                loc=(r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(0.3, 1.4)), scale=(s, s, s), alpha=0.4)
+    for _ in range(8):
+        s = r.uniform(0.06, 0.18)
+        f.mb.add(p_ico(1), (210, 255, 255), loc=(r.uniform(-0.8, 0.8), r.uniform(-1, 1), r.uniform(0.6, 1.3)), scale=(s, s, s))
+
+
+def style_octopus(f):
+    c = f.color
+    bm = p_ico(2)
+    f.mb.add(bm, c, loc=(0, 0, 0.3), scale=(f.W / 2, f.W / 2 * 0.95, f.H / 2))
+    f.eyes(iris=(200, 120, 255), size=1.4)
+    for i in range(8):
+        a = i / 8 * math.pi * 2
+        d = Vector((math.cos(a), math.sin(a), 0))
+        pos = Vector((0, 0, -f.H * 0.2)) + d * 0.6
+        radius = 0.25
+        for seg in range(4):
+            nxt = pos + d * 0.45 + Vector((0, 0, -0.25 + seg * 0.12))
+            dd = nxt - pos
+            f.mb.add(p_cone(6, radius, radius * 0.75, dd.length), darker(c, 0.85), loc=(pos + nxt) / 2,
+                     rot=dd.normalized().to_track_quat("Z", "Y").to_euler())
+            pos = nxt
+            radius *= 0.75
 
 
 STYLES = {
@@ -703,31 +652,212 @@ STYLES = {
 }
 
 
+# --------------------------------------------------------------------------- texture palette
+def make_palette_material(name, palette):
+    n = len(palette)
+    cell = 4
+    img = bpy.data.images.new(name + "_Palette", width=n * cell, height=cell, alpha=False)
+    pixels = []
+    for _y in range(cell):
+        for i in range(n):
+            r, g, b = (int(palette[i][k:k + 2], 16) / 255 for k in (0, 2, 4))
+            for _x in range(cell):
+                pixels.extend((r, g, b, 1.0))
+    img.pixels = pixels
+    mat = bpy.data.materials.new(name + "_Mat")
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.interpolation = "Closest"
+    mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.8
+    return mat, img
+
+
+def finalize_mesh(name, mb, coll):
+    bm = mb.bm
+    uv = bm.loops.layers.uv.new("UVMap")
+    n = len(mb.palette)
+    for f in bm.faces:
+        i = f[mb.col_layer]
+        u = (i + 0.5) / n
+        for loop in f.loops:
+            loop[uv].uv = (u, 0.5)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = False
+    mat, img = make_palette_material(name, mb.palette)
+    me.materials.append(mat)
+    # couleur d'aperçu dans la vue 3D (moyenne)
+    obj = bpy.data.objects.new(name, me)
+    coll.objects.link(obj)
+    return obj, img
+
+
+# --------------------------------------------------------------------------- squelette + animations
+def bone_layout(L, shape):
+    if shape == "octopus":
+        return {
+            "Root": ((0, 0, 0), (0, 0, 0.4), None),
+            "Body": ((0, 0, 0), (0, 0, 0.8), "Root"),
+            "Head": ((0, 0, 0.8), (0, 0, 1.4), "Body"),
+            "Tail1": ((0, 0, -0.2), (0, 0, -0.9), "Body"),
+            "Tail2": ((0, 0, -0.9), (0, 0, -1.5), "Tail1"),
+        }
+    return {
+        "Root": ((0, 0, 0), (0, L * 0.1, 0), None),
+        "Body": ((0, -L * 0.18, 0), (0, L * 0.12, 0), "Root"),
+        "Head": ((0, -L * 0.18, 0), (0, -L * 0.5, 0), "Body"),
+        "Tail1": ((0, L * 0.12, 0), (0, L * 0.32, 0), "Body"),
+        "Tail2": ((0, L * 0.32, 0), (0, L * 0.75, 0), "Tail1"),
+    }
+
+
+def weights_for(co, L, shape):
+    """Poids par os selon la position du sommet (le long du corps)."""
+    if shape == "octopus":
+        z = co.z
+        if z > -0.2:
+            return {"Body": 1.0} if z < 0.8 else {"Head": 1.0}
+        t = min(1.0, (-0.2 - z) / 1.2)
+        return {"Tail1": 1 - t, "Tail2": t}
+    y = co.y / L
+    keys = [(-0.5, "Head"), (-0.25, "Head"), (-0.1, "Body"), (0.1, "Body"), (0.25, "Tail1"), (0.4, "Tail2"), (1.0, "Tail2")]
+    for (a, ba), (b, bb) in zip(keys, keys[1:]):
+        if a <= y <= b:
+            k = (y - a) / (b - a)
+            if ba == bb:
+                return {ba: 1.0}
+            return {ba: 1 - k, bb: k}
+    return {"Head": 1.0} if y < -0.5 else {"Tail2": 1.0}
+
+
+def make_rig(name, mesh_obj, L, shape, coll):
+    arm_data = bpy.data.armatures.new(name + "_Rig")
+    arm = bpy.data.objects.new(name + "_Rig", arm_data)
+    coll.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    layout = bone_layout(L, shape)
+    eb = {}
+    for bname in BONES:
+        head, tail, parent = layout[bname]
+        b = arm_data.edit_bones.new(bname)
+        b.head = head
+        b.tail = tail
+        b.roll = 0
+        eb[bname] = b
+    for bname in BONES:
+        parent = layout[bname][2]
+        if parent:
+            eb[bname].parent = eb[parent]
+            eb[bname].use_connect = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    groups = {b: mesh_obj.vertex_groups.new(name=b) for b in BONES if b != "Root"}
+    for v in mesh_obj.data.vertices:
+        for bname, w in weights_for(v.co, L, shape).items():
+            if w > 0.001:
+                groups[bname].add([v.index], w, "REPLACE")
+    mod = mesh_obj.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    mesh_obj.parent = arm
+    return arm
+
+
+def key_pose(arm, frame, pose):
+    for bname, (rot, loc) in pose.items():
+        pb = arm.pose.bones[bname]
+        pb.rotation_mode = "XYZ"
+        pb.rotation_euler = rot
+        pb.location = loc
+        pb.keyframe_insert("rotation_euler", frame=frame)
+        pb.keyframe_insert("location", frame=frame)
+
+
+def make_actions(arm, L, shape):
+    if arm.animation_data is None:
+        arm.animation_data_create()
+    zero = (0, 0, 0)
+    octo = shape == "octopus"
+
+    # Nage : ondulation de la tête vers la queue (rotation autour de l'axe vertical)
+    swim = bpy.data.actions.new("Swim")
+    swim.use_fake_user = True
+    arm.animation_data.action = swim
+    for f in range(0, 25, 3):
+        ph = f / 24 * math.pi * 2
+        if octo:
+            pose = {
+                "Root": (zero, (0, math.sin(ph) * 0.15, 0)),
+                "Body": ((math.sin(ph) * 0.05, 0, 0), zero),
+                "Head": (zero, zero),
+                "Tail1": ((math.sin(ph - 0.8) * 0.35, 0, 0), zero),
+                "Tail2": ((math.sin(ph - 1.6) * 0.5, 0, 0), zero),
+            }
+        else:
+            pose = {
+                "Root": (zero, zero),
+                "Body": ((0, 0, math.sin(ph - 0.6) * 0.08), zero),
+                "Head": ((0, 0, math.sin(ph) * 0.1), zero),
+                "Tail1": ((0, 0, math.sin(ph - 1.2) * 0.32), zero),
+                "Tail2": ((0, 0, math.sin(ph - 1.9) * 0.5), zero),
+            }
+        key_pose(arm, f, pose)
+
+    # Attaque : recul, puis morsure vers l'avant
+    attack = bpy.data.actions.new("Attack")
+    attack.use_fake_user = True
+    arm.animation_data.action = attack
+    poses = [
+        (0, {"Root": (zero, zero), "Body": (zero, zero), "Head": (zero, zero), "Tail1": (zero, zero), "Tail2": (zero, zero)}),
+        (6, {"Root": (zero, (0, L * 0.12, 0)), "Body": ((0.08, 0, 0), zero), "Head": ((-0.35, 0, 0), zero),
+             "Tail1": ((0, 0, 0.45), zero), "Tail2": ((0, 0, 0.6), zero)}),
+        (10, {"Root": (zero, (0, -L * 0.25, 0)), "Body": ((-0.05, 0, 0), zero), "Head": ((0.25, 0, 0), zero),
+              "Tail1": ((0, 0, -0.35), zero), "Tail2": ((0, 0, -0.5), zero)}),
+        (20, {"Root": (zero, zero), "Body": (zero, zero), "Head": (zero, zero), "Tail1": (zero, zero), "Tail2": (zero, zero)}),
+    ]
+    for frame, pose in poses:
+        key_pose(arm, frame, pose)
+    arm.animation_data.action = swim
+
+
 # --------------------------------------------------------------------------- export
-def export(builder, path, fmt):
+def export_fbx(objs, path):
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in builder.coll.objects:
-        obj.select_set(True)
+    for o in objs:
+        o.select_set(True)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    if fmt == "obj":
-        bpy.ops.wm.obj_export(filepath=path, export_selected_objects=True, export_materials=True,
-                              forward_axis="NEGATIVE_Z", up_axis="Y")
-    else:
-        bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"MESH"},
-                                 axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_ALL",
-                                 mesh_smooth_type="FACE")
+    bpy.ops.export_scene.fbx(
+        filepath=path, use_selection=True, object_types={"MESH", "ARMATURE"},
+        axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_ALL",
+        mesh_smooth_type="FACE", add_leaf_bones=False, primary_bone_axis="Y", secondary_bone_axis="X",
+        bake_anim=True, bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False,
+        bake_anim_force_startend_keying=True, path_mode="COPY", embed_textures=True,
+    )
 
 
-def build(name, color, shape, style, seed):
-    b = Builder(name)
-    f = Fish(b, color, shape, random.Random(seed))
+def build(name, color, shape, style, seed, rig=True):
+    coll = bpy.data.collections.new(name)
+    bpy.context.scene.collection.children.link(coll)
+    mb = MeshBuilder()
+    f = Fish(mb, color, shape, random.Random(seed))
     STYLES.get(style, style_basic)(f)
-    return b
+    mesh_obj, img = finalize_mesh(name, mb, coll)
+    objs = [mesh_obj]
+    if rig:
+        arm = make_rig(name, mesh_obj, f.L, shape, coll)
+        make_actions(arm, f.L, shape)
+        objs.append(arm)
+    return coll, objs, img
 
 
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    only, fmt = None, "fbx"
+    only, rig = None, True
     i = 0
     while i < len(argv):
         if argv[i] == "--only":
@@ -737,22 +867,20 @@ def parse_args():
                 only.append(argv[i])
                 i += 1
             continue
-        if argv[i] == "--format" and i + 1 < len(argv):
-            fmt = argv[i + 1]
-            i += 2
-            continue
+        if argv[i] == "--no-rig":
+            rig = False
         i += 1
-    return only, fmt
+    return only, rig
 
 
 def main():
-    only, fmt = parse_args()
-    # scène vide
+    only, rig = parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.render.fps = 24
 
     fishes = read_fish_list()
     print("[generate_fish] %d poissons trouvés dans Fish.lua" % len(fishes))
-
     jobs = [(f["id"], f["color"], f["shape"], f["style"], "fish") for f in fishes]
     jobs += [(bid, col, shape, style, "bosses") for bid, col, shape, style in BOSSES]
     if only:
@@ -760,16 +888,18 @@ def main():
 
     cols = 8
     for index, (fid, color, shape, style, kind) in enumerate(jobs):
-        builder = build(fid, color, shape, style, seed=zlib.crc32(fid.encode()))
-        path = os.path.join(EXPORT_DIR, kind, "%s.%s" % (fid, fmt))
-        export(builder, path, fmt)
-        print("  -> %s (%s, %s)" % (path, shape, style))
-        # rangement en grille pour la bibliothèque .blend
+        coll, objs, img = build(fid, color, shape, style, zlib.crc32(fid.encode()), rig)
+        folder = os.path.join(EXPORT_DIR, kind)
+        os.makedirs(folder, exist_ok=True)
+        img.filepath_raw = os.path.join(folder, fid + ".png")
+        img.file_format = "PNG"
+        img.save()
+        export_fbx(objs, os.path.join(folder, fid + ".fbx"))
+        print("  -> %s (%s, %s)" % (fid, shape, style))
         offset = Vector(((index % cols) * 6.0, (index // cols) * 7.0, 0))
-        for obj in builder.coll.objects:
-            obj.location += offset
+        root = objs[-1]
+        root.location += offset
 
-    os.makedirs(EXPORT_DIR, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(EXPORT_DIR, "fish_library.blend"))
     print("[generate_fish] Terminé : %d modèles exportés dans %s" % (len(jobs), EXPORT_DIR))
 

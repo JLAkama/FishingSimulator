@@ -6,6 +6,7 @@ local Config = Shared.Config
 local Rods = require(Config.Rods)
 local Baits = require(Config.Baits)
 local Weapons = require(Config.Weapons)
+local Boats = require(Config.Boats)
 local Fish = require(Config.Fish)
 local Zones = require(Config.Zones)
 local Rarities = require(Config.Rarities)
@@ -28,6 +29,7 @@ local TITLES = {
 	Rods = "🎣 Cannes à Pêche",
 	Baits = "🪱 Appâts",
 	Weapons = "⚔️ Armurerie",
+	Boats = "🚤 Chantier Naval",
 	Inventory = "🎒 Sac",
 	Sell = "🐟 Vendeur de Poissons",
 	Index = "📖 Index des Poissons",
@@ -161,6 +163,12 @@ local Builders = {}
 Builders.Rods = function()
 	equipmentShop(Rods, "Rods", "EquippedRod", "BuyRod", "EquipRod", function(rod)
 		return string.format("Puissance %s • Chance %s • Portée %d • Niv. %d", Format.Mult(rod.Power), Format.Mult(rod.Luck), rod.CastRange, rod.Level)
+	end)
+end
+
+Builders.Boats = function()
+	equipmentShop(Boats, "Boats", "EquippedBoat", "BuyBoat", "EquipBoat", function(b)
+		return string.format("Vitesse %d • %d places • Niv. %d  (appel : panneau 🚤 sur les pontons)", b.Speed, b.Seats, b.Level)
 	end)
 end
 

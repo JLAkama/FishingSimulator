@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Weapons = require(Shared.Config.Weapons)
+local BossPath = require(Shared.Util.BossPath)
 local Remotes = require(Shared.Remotes)
 
 local DataController = require(script.Parent.DataController)
@@ -25,7 +26,7 @@ local function findTarget(range)
 	local best, bestDist = nil, math.huge
 	for _, model in ipairs(folder:GetChildren()) do
 		if model:IsA("Model") and (model:GetAttribute("Health") or 0) > 0 then
-			local dist = (root.Position - model:GetPivot().Position).Magnitude - (model:GetAttribute("HitRadius") or 0)
+			local dist = (root.Position - BossPath.CFrameAt(model).Position).Magnitude - (model:GetAttribute("HitRadius") or 0)
 			if dist < bestDist then
 				best, bestDist = model, dist
 			end
@@ -70,7 +71,7 @@ function CombatController.OnActivated(tool)
 	if weapon.Ranged then
 		local handle = tool:FindFirstChild("Handle")
 		if handle then
-			Effects.Projectile(handle.Position, target:GetPivot().Position, weapon.Color)
+			Effects.Projectile(handle.Position, BossPath.CFrameAt(target).Position, weapon.Color)
 		end
 	end
 	Remotes.Get("BossAttack"):FireServer(target)

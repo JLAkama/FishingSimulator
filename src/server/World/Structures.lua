@@ -346,6 +346,7 @@ local SHOP_STYLE = {
 	Rods = { Wall = Color3.fromRGB(230, 215, 180), Roof = C.RoofBlue, Awning = { Color3.fromRGB(60, 120, 210), Color3.new(1, 1, 1) }, Npc = { shirt = Color3.fromRGB(60, 110, 200), hat = "cap", hatColor = Color3.fromRGB(40, 90, 180) } },
 	Baits = { Wall = Color3.fromRGB(240, 220, 190), Roof = Color3.fromRGB(200, 120, 50), Awning = { Color3.fromRGB(230, 140, 50), Color3.fromRGB(255, 240, 200) }, Npc = { shirt = Color3.fromRGB(200, 120, 60), hat = "cap", hatColor = Color3.fromRGB(80, 140, 60) } },
 	Weapons = { Wall = Color3.fromRGB(170, 160, 150), WallMaterial = M.Cobblestone, Roof = Color3.fromRGB(150, 50, 45), Awning = { Color3.fromRGB(170, 40, 40), Color3.fromRGB(40, 40, 40) }, Npc = { shirt = Color3.fromRGB(90, 90, 100), hat = "hood", apron = Color3.fromRGB(80, 55, 35) } },
+	Boats = { Wall = Color3.fromRGB(150, 105, 65), WallMaterial = M.WoodPlanks, Roof = Color3.fromRGB(40, 110, 190), Awning = { Color3.fromRGB(40, 110, 190), Color3.fromRGB(255, 255, 255) }, Npc = { shirt = Color3.fromRGB(240, 240, 240), pants = Color3.fromRGB(40, 60, 110), hat = "cap", hatColor = Color3.fromRGB(40, 110, 190) } },
 	Travel = { Wall = Color3.fromRGB(230, 225, 215), Roof = Color3.fromRGB(40, 70, 130), Awning = { Color3.fromRGB(40, 70, 130), Color3.fromRGB(240, 240, 240) }, Npc = { shirt = Color3.fromRGB(30, 50, 110), hat = "captain" } },
 }
 
@@ -398,6 +399,17 @@ local function shopProps(m, shopId, front)
 		end
 		local shield = Build.Cyl(m, 0.3, 3.4, rack * CFrame.new(0, 7, 0.3) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(170, 40, 40), M.Metal)
 		Build.Cyl(m, 0.4, 1.2, shield.CFrame, C.Gold, M.Metal)
+	elseif shopId == "Boats" then
+		-- ancre, rouleaux de cordage et petite coque en réparation
+		local anchor = front * CFrame.new(-8, 0, -2)
+		Build.Box(m, Vector3.new(0.6, 5, 0.6), anchor * CFrame.new(0, 2.8, 0), C.Iron, M.Metal)
+		Build.Box(m, Vector3.new(3.4, 0.6, 0.6), anchor * CFrame.new(0, 4.6, 0), C.Iron, M.Metal)
+		Build.Box(m, Vector3.new(3.6, 0.6, 0.6), anchor * CFrame.new(0, 0.6, 0), C.Iron, M.Metal)
+		Build.VCyl(m, 1, 1.2, (anchor * CFrame.new(0, 5.6, 0)).Position, C.Iron, M.Metal)
+		for i = 0, 1 do
+			Build.VCyl(m, 0.8, 2.4, (front * CFrame.new(7 + i * 2.6, 0.4, -2)).Position, C.Rope, M.Fabric)
+		end
+		S.Rowboat(m, front * CFrame.new(0, 1, -10) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(40, 110, 190))
 	elseif shopId == "Travel" then
 		-- mappemonde + barre de bateau
 		Build.Box(m, Vector3.new(5, 0.3, 3.5), front * CFrame.new(-8, 3.6, -2), Color3.fromRGB(230, 210, 160), M.Fabric)
@@ -494,6 +506,29 @@ function S.Arch(parent, cf, text, color, material)
 	local board = Build.Box(m, Vector3.new(16, 4, 0.6), cf * CFrame.new(0, 13, -0.6), C.Wood, M.WoodPlanks)
 	Build.Sign(board, Enum.NormalId.Front, text, color and color:Lerp(Color3.new(1, 1, 1), 0.5))
 	Build.Sign(board, Enum.NormalId.Back, text, color and color:Lerp(Color3.new(1, 1, 1), 0.5))
+	return m
+end
+
+-- Panneau "Appeler mon bateau" : le bateau apparaît à spawnPos, tourné vers dir
+function S.BoatPost(parent, pos, spawnPos, dir)
+	local m = Build.Model("BoatPost", parent)
+	Build.Box(m, Vector3.new(1, 9, 1), CFrame.new(pos + UP * 4.5), C.DarkWood, M.Wood)
+	local board = Build.Box(m, Vector3.new(7, 3, 0.5), CFrame.lookAt(pos + UP * 8, pos + UP * 8 + dir), Color3.fromRGB(40, 110, 190), M.WoodPlanks)
+	Build.Sign(board, Enum.NormalId.Front, "🚤 Bateaux")
+	Build.Sign(board, Enum.NormalId.Back, "🚤 Bateaux")
+	-- bouée accrochée
+	Build.Cyl(m, 0.6, 2.6, CFrame.new(pos + UP * 4) * CFrame.lookAt(Vector3.zero, dir) * CFrame.new(0, 0, -0.8) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(230, 60, 40))
+	local base = Build.Box(m, Vector3.new(2, 1, 2), CFrame.new(pos + UP * 0.5), C.DarkStone, M.Cobblestone)
+	base:SetAttribute("BoatSpawn", spawnPos)
+	base:SetAttribute("BoatDir", dir)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Appeler mon bateau"
+	prompt.ObjectText = "Ponton"
+	prompt.KeyboardKeyCode = Enum.KeyCode.B
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = base
 	return m
 end
 

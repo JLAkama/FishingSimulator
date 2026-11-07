@@ -26,6 +26,7 @@ MapBuilder.Points = {
 	Shops = {}, -- [shopId] = { Position = Vector3, Prompt = ProximityPrompt }
 	Spawns = {}, -- [zoneId] = Vector3
 	BossAnchors = {}, -- [zoneId] = Vector3
+	BoatPosts = {}, -- { { Position, Spawn, Dir, Prompt } } panneaux "Appeler mon bateau"
 }
 
 local Terrain = workspace.Terrain
@@ -194,6 +195,10 @@ local function collectPoints()
 			local bossZone = d:GetAttribute("BossZone")
 			if bossZone then
 				MapBuilder.Points.BossAnchors[bossZone] = d.Position
+			end
+			local boatSpawn = d:GetAttribute("BoatSpawn")
+			if boatSpawn then
+				table.insert(MapBuilder.Points.BoatPosts, { Position = d.Position, Spawn = boatSpawn, Dir = d:GetAttribute("BoatDir") or Vector3.new(0, 0, -1), Prompt = d:FindFirstChildOfClass("ProximityPrompt") })
 			end
 		end
 	end

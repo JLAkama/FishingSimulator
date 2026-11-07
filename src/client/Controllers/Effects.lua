@@ -11,6 +11,8 @@ local Fish = require(Shared.Config.Fish)
 local Rarities = require(Shared.Config.Rarities)
 local Format = require(Shared.Util.Format)
 local Factory = require(Shared.Util.FishModelFactory)
+local FishAnimator = require(Shared.Util.FishAnimator)
+local BossPath = require(Shared.Util.BossPath)
 
 local Effects = {}
 
@@ -155,23 +157,36 @@ function Effects.ShowCatch(fromPos, fishId, weight)
 	model:PivotTo(CFrame.new(startPos))
 	model.Parent = getFolder()
 	splash(startPos, 8, Rarities.Get(fish.Rarity).Color)
+	-- le poisson se débat : nage très rapide + morsure en sortant de l'eau
+	local anim = FishAnimator.new(model, { speed = 3.2, amp = 1.4 })
+	anim:Attack(0.5)
 
 	task.spawn(function()
 		local duration = 0.9
 		local t = 0
-		while t < duration do
-			t += RunService.RenderStepped:Wait()
+		local prev = startPos
+		while t < duration and model.Parent do
+			local dt = RunService.RenderStepped:Wait()
+			t += dt
 			local a = math.min(t / duration, 1)
 			local targetPos = root.Position + Vector3.new(0, 5, 0) + root.CFrame.LookVector * 3
 			local pos = startPos:Lerp(targetPos, a) + Vector3.new(0, math.sin(a * math.pi) * 10, 0)
-			model:PivotTo(CFrame.new(pos) * CFrame.Angles(0, a * math.pi * 4, math.sin(a * 20) * 0.3))
+			local look = (pos - prev).Magnitude > 0.01 and CFrame.lookAt(pos, pos + (pos - prev)) or CFrame.new(pos)
+			anim:Step(dt, look * CFrame.Angles(0, 0, math.sin(a * 20) * 0.4))
+			prev = pos
 		end
-		local hold = 1.3
+		local hold = 1.4
 		t = 0
-		while t < hold and root.Parent do
-			t += RunService.RenderStepped:Wait()
+		local nextBite = 0.4
+		while t < hold and root.Parent and model.Parent do
+			local dt = RunService.RenderStepped:Wait()
+			t += dt
+			if t > nextBite then
+				anim:Attack(0.45)
+				nextBite += 0.6
+			end
 			local pos = root.Position + Vector3.new(0, 5 + math.sin(t * 6) * 0.2, 0) + root.CFrame.LookVector * 3
-			model:PivotTo(CFrame.new(pos) * CFrame.Angles(0, t * 2, math.sin(t * 15) * 0.25))
+			anim:Step(dt, CFrame.new(pos) * root.CFrame.Rotation * CFrame.Angles(0, math.pi / 2, math.sin(t * 9) * 0.35))
 		end
 		model:Destroy()
 	end)
@@ -260,7 +275,7 @@ function Effects.DamageNumber(model, amount)
 	if not model or not model.Parent then
 		return
 	end
-	local pos = model:GetPivot().Position + Vector3.new(math.random(-4, 4), model:GetExtentsSize().Y / 2 + 2, math.random(-4, 4))
+	local pos = BossPath.CFrameAt(model).Position + Vector3.new(math.random(-4, 4), 10, math.random(-4, 4))
 	local anchor = newPart({ Size = Vector3.new(0.1, 0.1, 0.1), Transparency = 1, CFrame = CFrame.new(pos) })
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(120, 40)
@@ -293,5 +308,7 @@ function Effects.Projectile(fromPos, toPos, color)
 	tween:Play()
 	Debris:AddItem(p, 0.45)
 end
+
+Effects.Splash = splash
 
 return Effects

@@ -64,6 +64,12 @@ function Nature.Tree(parent, x, z, o)
 		local tip = start + dir * R(4, 6) * s + UP * R(2, 4) * s
 		Build.CylBetween(m, start, tip, 0.7 * s, trunkColor, M.Wood)
 		leafCluster(m, tip, s, leaves, o.leafMaterial, 3)
+		-- brindille + petit feuillage à mi-branche, dessous plus sombre
+		local mid = start:Lerp(tip, 0.55)
+		local twig = mid + (dir + Vector3.new(R(-0.6, 0.6), 0.6, R(-0.6, 0.6))).Unit * 2.2 * s
+		Build.CylBetween(m, mid, twig, 0.35 * s, trunkColor, M.Wood)
+		Build.Ball(m, R(2.5, 3.5) * s, twig, Pick(leaves), o.leafMaterial or M.Grass, { CanCollide = false })
+		Build.Ball(m, R(4, 5) * s, tip - UP * 1.6 * s, Pick(leaves):Lerp(Color3.new(0, 0, 0), 0.25), o.leafMaterial or M.Grass, { CanCollide = false })
 		if o.fruit and i % 2 == 0 then
 			Build.Ball(m, 0.7 * s, tip - UP * 2.2 * s, o.fruit, M.SmoothPlastic, { CanCollide = false })
 		end
@@ -374,6 +380,233 @@ function Nature.Starfish(parent, x, z)
 		Build.Box(m, Vector3.new(0.35, 0.18, 1), cf, col, M.SmoothPlastic, { CanCollide = false })
 	end
 	return m
+end
+
+
+---------------------------------------------------------------- détails
+-- Touffe d'herbes hautes
+function Nature.TallGrass(parent, x, z, color)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("TallGrass", parent)
+	local col = color or Color3.fromRGB(90, 170, 65)
+	for i = 1, RI(6, 10) do
+		local h = R(1.4, 3.2)
+		local a = R(0, math.pi * 2)
+		local off = Vector3.new(math.cos(a), 0, math.sin(a)) * R(0, 0.8)
+		Build.Box(m, Vector3.new(0.18, h, 0.06), CFrame.new(Vector3.new(x, y + h / 2 - 0.1, z) + off) * CFrame.Angles(R(-0.35, 0.35), a, R(-0.35, 0.35)), col:Lerp(Color3.fromRGB(200, 220, 120), R(0, 0.3)), M.Grass, { CanCollide = false, CastShadow = false })
+		if i == 1 and RI(1, 3) == 1 then
+			Build.Ball(m, 0.5, Vector3.new(x, y + h, z) + off, Pick({ Color3.fromRGB(255, 240, 120), Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 140, 255) }), M.SmoothPlastic, { CanCollide = false })
+		end
+	end
+	return m
+end
+
+-- Roseaux (bord de l'eau)
+function Nature.Reeds(parent, x, z)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("Reeds", parent)
+	for _ = 1, RI(5, 9) do
+		local h = R(3, 6)
+		local p = Vector3.new(x + R(-1.5, 1.5), y, z + R(-1.5, 1.5))
+		local cf = CFrame.new(p + UP * h / 2) * CFrame.Angles(R(-0.15, 0.15), 0, R(-0.15, 0.15))
+		Build.Box(m, Vector3.new(0.15, h, 0.15), cf, Color3.fromRGB(110, 150, 60), M.Grass, { CanCollide = false })
+		if RI(1, 2) == 1 then
+			Build.Box(m, Vector3.new(0.35, 1, 0.35), cf * CFrame.new(0, h / 2 - 0.4, 0), Color3.fromRGB(110, 70, 40), M.Fabric, { CanCollide = false })
+		end
+	end
+	return m
+end
+
+-- Nénuphars posés sur l'eau (center.Y = hauteur de l'eau)
+function Nature.LilyPads(parent, center, radius)
+	local m = Build.Model("LilyPads", parent)
+	for _ = 1, RI(5, 9) do
+		local a = R(0, math.pi * 2)
+		local p = center + Vector3.new(math.cos(a), 0, math.sin(a)) * R(1, radius)
+		local d = R(2, 3.5)
+		local pad = Build.Cyl(m, 0.15, d, CFrame.new(p.X, center.Y + 0.05, p.Z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(70, 160, 70), M.Grass, { CanCollide = false })
+		if RI(1, 3) == 1 then
+			Build.Ball(m, 0.8, pad.Position + UP * 0.3, Color3.fromRGB(255, 150, 200), M.SmoothPlastic, { CanCollide = false })
+		end
+	end
+	return m
+end
+
+function Nature.Mushrooms(parent, x, z, count)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("Mushrooms", parent)
+	for _ = 1, count or RI(2, 5) do
+		local h = R(0.6, 1.6)
+		local mx, mz = x + R(-1, 1), z + R(-1, 1)
+		Build.VCyl(m, h, 0.35, Vector3.new(mx, y + h / 2, mz), Color3.fromRGB(240, 235, 220), M.SmoothPlastic, { CanCollide = false })
+		local capCol = Pick({ Color3.fromRGB(220, 50, 40), Color3.fromRGB(200, 140, 70), Color3.fromRGB(240, 200, 90) })
+		ellipsoid(m, Vector3.new(h * 1.1, h * 0.5, h * 1.1), CFrame.new(mx, y + h, mz), capCol, M.SmoothPlastic, { CanCollide = false })
+		if capCol.R > 0.8 and capCol.G < 0.3 then
+			for k = 0, 2 do
+				Build.Ball(m, 0.15, Vector3.new(mx + math.cos(k * 2.1) * h * 0.3, y + h + h * 0.2, mz + math.sin(k * 2.1) * h * 0.3), Color3.new(1, 1, 1), M.SmoothPlastic, { CanCollide = false })
+			end
+		end
+	end
+	return m
+end
+
+function Nature.Stump(parent, x, z)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("Stump", parent)
+	local h = R(1.5, 3)
+	Build.VCyl(m, h, 2.6, Vector3.new(x, y + h / 2 - 0.2, z), C.Wood, M.Wood)
+	Build.VCyl(m, 0.15, 2.2, Vector3.new(x, y + h - 0.1, z), Color3.fromRGB(200, 165, 110), M.Wood)
+	Build.VCyl(m, 0.17, 1.2, Vector3.new(x, y + h - 0.1, z), Color3.fromRGB(170, 135, 90), M.Wood)
+	Nature.Mushrooms(m, x + 1.6, z + 0.6, 2)
+	return m
+end
+
+function Nature.Log(parent, x, z)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("Log", parent)
+	local a = R(0, math.pi * 2)
+	local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+	local len = R(7, 12)
+	local p0, p1 = Vector3.new(x, y + 0.8, z) - dir * len / 2, Vector3.new(x, y + 0.8, z) + dir * len / 2
+	Build.CylBetween(m, p0, p1, 1.9, C.Wood, M.Wood)
+	for _, p in ipairs({ p0, p1 }) do
+		Build.CylBetween(m, p - dir * 0.05, p + dir * 0.05, 1.6, Color3.fromRGB(200, 165, 110), M.Wood)
+	end
+	Build.Box(m, Vector3.new(1.2, 0.3, len * 0.6), CFrame.lookAt(Vector3.new(x, y + 1.8, z), Vector3.new(x, y + 1.8, z) + dir), Color3.fromRGB(80, 150, 55), M.Grass, { CanCollide = false })
+	Nature.Mushrooms(m, x + dir.Z * 1.6, z - dir.X * 1.6, 3)
+	return m
+end
+
+function Nature.Bamboo(parent, x, z)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("Bamboo", parent)
+	for _ = 1, RI(4, 7) do
+		local bx, bz = x + R(-2, 2), z + R(-2, 2)
+		local h = R(12, 22)
+		local base = CFrame.new(bx, y, bz) * CFrame.Angles(R(-0.08, 0.08), 0, R(-0.08, 0.08))
+		local segs = math.floor(h / 3)
+		for k = 0, segs - 1 do
+			Build.Cyl(m, 3, 0.7, base * CFrame.new(0, k * 3 + 1.5, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 175, 70), M.Grass)
+			Build.Cyl(m, 0.25, 0.85, base * CFrame.new(0, k * 3 + 3, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(95, 140, 55), M.Grass)
+			if k > segs * 0.5 then
+				Build.Box(m, Vector3.new(0.6, 0.1, 2.6), base * CFrame.new(0, k * 3 + 3, 0) * CFrame.Angles(0, R(0, 6), 0) * CFrame.new(0, 0, -1.4) * CFrame.Angles(math.rad(-20), 0, 0), Color3.fromRGB(90, 170, 60), M.Grass, { CanCollide = false })
+			end
+		end
+	end
+	return m
+end
+
+function Nature.Hibiscus(parent, x, z)
+	local m = Nature.Bush(parent, x, z, Color3.fromRGB(45, 120, 50))
+	local y = Build.Ground(x, z)
+	local col = Pick({ Color3.fromRGB(230, 40, 70), Color3.fromRGB(255, 120, 40), Color3.fromRGB(255, 90, 180) })
+	for _ = 1, RI(4, 7) do
+		local p = Vector3.new(x + R(-2, 2), y + R(1.5, 3.2), z + R(-2, 2))
+		for k = 0, 4 do
+			local a = k / 5 * math.pi * 2
+			Build.Ball(m, 0.6, p + Vector3.new(math.cos(a) * 0.35, 0, math.sin(a) * 0.35), col, M.SmoothPlastic, { CanCollide = false })
+		end
+		Build.Ball(m, 0.3, p + UP * 0.15, Color3.fromRGB(255, 230, 80), M.Neon, { CanCollide = false })
+	end
+	return m
+end
+
+function Nature.SnowPile(parent, x, z)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("SnowPile", parent)
+	for _ = 1, RI(2, 4) do
+		local d = R(2.5, 5)
+		Build.Ball(m, d, Vector3.new(x + R(-2, 2), y + d * 0.1, z + R(-2, 2)), Color3.fromRGB(245, 250, 255), M.Snow)
+	end
+	if RI(1, 2) == 1 then
+		Build.CylBetween(m, Vector3.new(x, y + 1, z), Vector3.new(x + R(-1, 1), y + 3.5, z + R(-1, 1)), 0.3, C.DarkWood, M.Wood)
+	end
+	return m
+end
+
+function Nature.Tumbleweed(parent, x, z)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("Tumbleweed", parent)
+	local c = Vector3.new(x, y + 1.4, z)
+	for _ = 1, 10 do
+		local a = Vector3.new(R(-1, 1), R(-1, 1), R(-1, 1)).Unit * 1.4
+		Build.CylBetween(m, c + a, c - a + Vector3.new(R(-0.4, 0.4), R(-0.4, 0.4), R(-0.4, 0.4)), 0.12, Color3.fromRGB(170, 130, 80), M.Wood, { CanCollide = false })
+	end
+	return m
+end
+
+function Nature.Bones(parent, x, z)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("Bones", parent)
+	local bone = Color3.fromRGB(235, 225, 200)
+	local skull = Build.Box(m, Vector3.new(2, 1.6, 2.6), CFrame.new(x, y + 0.7, z) * CFrame.Angles(0, R(0, 6), 0), bone, M.SmoothPlastic)
+	for _, sx in ipairs({ -1, 1 }) do
+		Build.Ball(m, 0.5, (skull.CFrame * CFrame.new(sx * 0.5, 0.3, -1.25)).Position, Color3.fromRGB(30, 25, 20))
+		Build.CylBetween(m, (skull.CFrame * CFrame.new(sx * 1, 0.6, 0.6)).Position, (skull.CFrame * CFrame.new(sx * 2.6, 1.6, 0.2)).Position, 0.35, bone, M.SmoothPlastic)
+	end
+	for _ = 1, 4 do
+		Build.Box(m, Vector3.new(0.3, 0.3, 2.4), CFrame.new(x + R(-3, 3), y + 0.15, z + R(-3, 3)) * CFrame.Angles(0, R(0, 6), 0), bone, M.SmoothPlastic, { CanCollide = false })
+	end
+	return m
+end
+
+function Nature.AshVent(parent, x, z)
+	local m = Nature.Rocks(parent, x, z, { color = Color3.fromRGB(45, 40, 40), material = M.Basalt, scale = 0.8 })
+	local y = Build.Ground(x, z)
+	local vent = Build.VCyl(m, 0.4, 2, Vector3.new(x, y + 0.2, z), Color3.fromRGB(255, 120, 30), M.Neon, { CanCollide = false })
+	Build.Smoke(vent, 8, 0.25, Color3.fromRGB(90, 85, 85), 10)
+	Build.Particles(vent, { Color = Color3.fromRGB(255, 150, 50), Size = 0.25, Rate = 6, Life = 2, Speed = 6, Acceleration = Vector3.new(0, -4, 0) })
+	return m
+end
+
+function Nature.Kelp(parent, x, z, color)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("Kelp", parent)
+	local col = color or Pick({ Color3.fromRGB(40, 150, 120), Color3.fromRGB(70, 190, 150) })
+	for _ = 1, RI(3, 5) do
+		local p = Vector3.new(x + R(-1.5, 1.5), y, z + R(-1.5, 1.5))
+		local h = 0
+		for k = 1, RI(4, 7) do
+			local seg = R(1.6, 2.4)
+			Build.Box(m, Vector3.new(0.7, seg, 0.12), CFrame.new(p + UP * (h + seg / 2)) * CFrame.Angles(0, k * 0.7, math.sin(k * 1.3) * 0.25), col:Lerp(Color3.fromRGB(150, 255, 210), k * 0.05), M.Neon, { CanCollide = false, Transparency = 0.1 })
+			h += seg * 0.9
+		end
+	end
+	return m
+end
+
+function Nature.Anemone(parent, x, z)
+	local y = Build.Ground(x, z)
+	local m = Build.Model("Anemone", parent)
+	local col = Pick({ Color3.fromRGB(255, 90, 200), Color3.fromRGB(90, 240, 255), Color3.fromRGB(200, 120, 255) })
+	Build.VCyl(m, 1, 2, Vector3.new(x, y + 0.5, z), col:Lerp(Color3.new(0, 0, 0), 0.4), M.SmoothPlastic)
+	for k = 0, 9 do
+		local a = k / 10 * math.pi * 2
+		local base = Vector3.new(x + math.cos(a) * 0.7, y + 1, z + math.sin(a) * 0.7)
+		local tip = base + Vector3.new(math.cos(a) * 0.8, R(1, 1.8), math.sin(a) * 0.8)
+		Build.CylBetween(m, base, tip, 0.25, col, M.Neon, { CanCollide = false })
+		Build.Ball(m, 0.35, tip, col:Lerp(Color3.new(1, 1, 1), 0.4), M.Neon, { CanCollide = false })
+	end
+	return m
+end
+
+-- Papillons colorés (particules) au-dessus des fleurs
+function Nature.Butterflies(parent, x, z)
+	local y = Build.Ground(x, z)
+	return Build.Emitter(parent, Vector3.new(x, y + 3, z), Vector3.new(14, 3, 14), {
+		Color = Pick({ Color3.fromRGB(255, 200, 60), Color3.fromRGB(120, 200, 255), Color3.fromRGB(255, 130, 200), Color3.fromRGB(255, 255, 255) }),
+		Size = 0.45, Rate = 2, Life = 5, Speed = 1.5, LightEmission = 0.2, Acceleration = Vector3.new(0, 0.2, 0),
+	})
+end
+
+-- Feuilles qui tombent sous les arbres
+function Nature.FallingLeaves(parent, x, z, color)
+	local y = Build.Ground(x, z)
+	return Build.Emitter(parent, Vector3.new(x, y + 16, z), Vector3.new(24, 2, 24), {
+		Color = color or Color3.fromRGB(110, 180, 60),
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Size = 0.4, Rate = 3, Life = 6, Speed = 0.5, LightEmission = 0, Acceleration = Vector3.new(0.4, -2.5, 0.2),
+	})
 end
 
 return Nature

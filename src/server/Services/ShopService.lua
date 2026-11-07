@@ -7,6 +7,7 @@ local Settings = require(Config.Settings)
 local Rods = require(Config.Rods)
 local Baits = require(Config.Baits)
 local Weapons = require(Config.Weapons)
+local Boats = require(Config.Boats)
 local Fish = require(Config.Fish)
 local Zones = require(Config.Zones)
 local Remotes = require(Shared.Remotes)
@@ -150,6 +151,18 @@ function ShopService.Init()
 	end
 	Remotes.Get("EquipWeapon").OnServerInvoke = function(player, id)
 		return equipItem(player, Weapons, "Weapons", "EquippedWeapon", id, refreshTools)
+	end
+	-- Bateaux : achetés au Chantier Naval, appelés depuis les pontons (BoatService)
+	local noRefresh = function() end
+	Remotes.Get("BuyBoat").OnServerInvoke = function(player, id)
+		local res = buyItem(player, Boats, "Boats", "EquippedBoat", id, noRefresh)
+		if res.ok then
+			res.msg = Boats.Get(id).Name .. " acheté ! Appelle-le depuis un ponton 🚤"
+		end
+		return res
+	end
+	Remotes.Get("EquipBoat").OnServerInvoke = function(player, id)
+		return equipItem(player, Boats, "Boats", "EquippedBoat", id, noRefresh)
 	end
 
 	-- Appâts : achetés par paquets, cumulables

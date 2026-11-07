@@ -8,6 +8,9 @@ local Client = script.Parent
 local DataController = require(Client.Controllers.DataController)
 local FishingController = require(Client.Controllers.FishingController)
 local CombatController = require(Client.Controllers.CombatController)
+local BossRenderer = require(Client.Controllers.BossRenderer)
+local AmbientFish = require(Client.Controllers.AmbientFish)
+local BoatController = require(Client.Controllers.BoatController)
 local Notifications = require(Client.UI.Notifications)
 local HUD = require(Client.UI.HUD)
 local Panels = require(Client.UI.Panels)
@@ -77,7 +80,21 @@ DataController.Init()
 Notifications.Init(screenGui)
 Minigame.Init(screenGui)
 Panels.Init(screenGui)
-HUD.Init(screenGui, Panels.Open)
+HUD.Init(screenGui, function(name)
+	if name == "SpawnBoat" then
+		local ok, res = pcall(function()
+			return Remotes.Get("SpawnBoat"):InvokeServer()
+		end)
+		if ok and res and res.msg then
+			Notifications.Show(res.msg, res.ok and "success" or "error")
+		end
+		return
+	end
+	Panels.Open(name)
+end)
+BoatController.Init(screenGui)
+AmbientFish.Init()
+task.spawn(BossRenderer.Init)
 FishingController.Init(screenGui)
 CombatController.Init()
 

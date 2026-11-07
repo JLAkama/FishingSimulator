@@ -19,6 +19,9 @@ local FUNCTIONS = {
 	"Rebirth",
 	"Travel",
 	"RequestPurchase",
+	"BuyBoat",
+	"EquipBoat",
+	"SpawnBoat",
 }
 
 local EVENTS = {

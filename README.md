@@ -21,6 +21,8 @@ Le projet est organisé pour **[Rojo](https://rojo.space)** : tout le code Luau 
 | **Vente** | PNJ vendeur sur l'île centrale (vente à l'unité ou « Tout vendre ») |
 | **Rebirth** | Remet niveau / gold / cannes / appâts à zéro → +50 % gold, +10 % chance, +25 % dégâts par rebirth |
 | **Boutique Robux** | Boosts Chance ×2, Gold ×2, XP ×2 (15 min / 1 h), sac de gold, passes permanents (Chance ×2, Gold ×2, Grand Sac) |
+| **Bateaux** | 6 bateaux pilotables (Barque, Bateau de Pêche, Hors-bord, Voilier, Navire Pirate, Yacht de Luxe) achetés au **Chantier Naval** du port, appelés depuis les panneaux 🚤 des pontons (ou le bouton 🚤 Bateau). Conduite ZQSD / WASD / flèches / joystick, places passagers, sillage, on peut pêcher depuis le bateau |
+| **Animations** | Poissons qui nagent (ondulation tête → queue) et attaquent (recul + morsure) : boss, poissons d'ambiance qui nagent et sautent hors de l'eau autour du joueur, poisson qui se débat quand on le pêche |
 | **Autres** | Index des poissons, voyage entre îles, sauvegarde DataStore, leaderboard |
 
 ---
@@ -45,7 +47,9 @@ Générée au lancement (`src/server/World/`), disposition fidèle à la *World 
 - **Île Volcanique** : immense volcan fumant avec cratère de lave, rivières de lave, bassins de lave, forge en ruines avec braseros, arbres morts
 - **Île des Abysses** : temple englouti lumineux, portail violet, pics noirs, cristaux, coraux et champignons phosphorescents, bulles
 
-Chaque île thématique a un ponton (tourné vers l'île principale), une arche d'entrée avec son nom et son niveau, et son boss qui nage au bout du ponton.
+Chaque île thématique a un ponton (tourné vers l'île principale) avec un panneau 🚤 pour appeler son bateau, une arche d'entrée avec son nom et son niveau, et son boss qui nage au bout du ponton.
+
+**Nature détaillée** : arbres avec racines, branches, brindilles et feuillage en plusieurs tons (lianes dans la jungle), palmiers courbés, sapins à étages, bambous, hibiscus, fougères, herbes hautes, fleurs, champignons, souches et troncs moussus, roseaux sur les plages, nénuphars sur les bassins, cactus, virevoltants et ossements dans le désert, tas de neige, cheminées de cendres, varech et anémones lumineuses dans les Abysses, papillons, lucioles et feuilles qui tombent (particules), herbe animée du Terrain.
 Le **StreamingEnabled** est activé (carte très grande) ; un écran de chargement s'affiche pendant la génération (~quelques dizaines de secondes).
 
 > **Retoucher la carte à la main** : lance le jeu en Studio, copie `Workspace.Map` et sauvegarde le Terrain, colle-les dans la place. Tant que `Workspace.Map` a l'attribut `Generated = true`, le script ne régénère rien et lit les positions (boutiques, spawns, boss) depuis la carte existante.
@@ -54,8 +58,9 @@ Le **StreamingEnabled** est activé (carte très grande) ; un écran de chargeme
 
 ## 🐟 Modèles des poissons (Blender)
 
-Les modèles s'inspirent des planches de concepts. Chaque poisson a un **Style** dans `Config/Fish.lua`, que le script Blender transforme en décor 3D :
+Style **low-poly Roblox à facettes** (planche « Reference 3D Roblox Low-Poly ») : corps en sections octogonales, plaque de tête, nageoires plates, décor selon le **Style** du poisson dans `Config/Fish.lua`. Colonnes : côté, face, dessus, pose de **nage**, pose d'**attaque**.
 
+![Référence low-poly](docs/previews/fish_reference.png)
 ![Concepts 1](docs/previews/fish_concepts_1.png)
 ![Concepts 2](docs/previews/fish_concepts_2.png)
 
@@ -93,16 +98,24 @@ Les modèles s'inspirent des planches de concepts. Chaque poisson a un **Style**
 ```
 
 - Lit la liste des poissons **directement dans `src/shared/Config/Fish.lua`** (une seule source de vérité)
-- Exporte `blender/export/fish/<FishId>.fbx`, `blender/export/bosses/<BossId>.fbx` et `blender/export/fish_library.blend` (tous les poissons en grille, pour les retoucher à la main)
-- Options : `-- --only CandyFish SpaceFish` (quelques poissons), `-- --format obj`
+- Chaque poisson = **un seul mesh** + une texture « palette » (`<FishId>.png`, une case de couleur par matière) + un **squelette** `Root → Body → Head / Tail1 → Tail2` + deux animations **`Swim`** (boucle) et **`Attack`**
+- Exporte `blender/export/fish/<FishId>.fbx` (+ `.png`), `blender/export/bosses/<BossId>.fbx` et `blender/export/fish_library.blend`
+- Options : `-- --only VolcanicFish SnowFish` (quelques poissons), `-- --no-rig` (mesh statique)
+- Aperçu : `blender --background blender/export/fish_library.blend --python blender/render_preview.py -- sortie.png VolcanicFish SnowFish`
 
 ### Importer dans Roblox
 
-1. Studio → **Avatar → Import 3D** (ou *Asset Manager → Bulk Import*) → choisis un `.fbx`
-2. Range le modèle dans `ReplicatedStorage/Assets/FishModels/<FishId>` (boss : `ReplicatedStorage/Assets/BossModels/<BossId>`). **Le nom du modèle doit être l'Id exact** (ex. `CandyFish`)
-3. C'est tout : le jeu l'utilise automatiquement à la place du modèle de secours. Les pièces sont nommées `Role__RRGGBB__Material__n` : `FishModelFactory.Prepare` applique la bonne couleur et le bon matériau Roblox (Neon, Glass, Ice, Wood…) à chaque MeshPart, sans texture
+1. Studio → **Avatar → Import 3D** → choisis un `.fbx` (garde le **rig** coché ; la texture est intégrée au FBX)
+2. Range le modèle dans `ReplicatedStorage/Assets/FishModels/<FishId>` (boss : `ReplicatedStorage/Assets/BossModels/<BossId>`). **Le nom du modèle doit être l'Id exact** (ex. `VolcanicFish`)
+3. C'est tout : le jeu l'utilise automatiquement. `FishAnimator` anime directement les **os** (nage + attaque) par code, sans avoir à uploader d'animation. Les animations `Swim` / `Attack` sont aussi dans le FBX si tu veux les importer dans l'Animation Editor.
 
-> Tant qu'un modèle n'est pas importé, le jeu construit un **modèle de secours en Parts** avec le même style (cristaux, flammes, engrenages…). Le jeu est donc jouable tout de suite.
+> Tant qu'un modèle n'est pas importé, le jeu construit un **modèle de secours en Parts** du même style low-poly (segments tête / corps / queue), animé de la même façon. Le jeu est donc jouable tout de suite.
+
+### Animations en jeu
+
+- **Boss** : le serveur ne déplace qu'une hitbox invisible ; chaque client calcule la même trajectoire (`BossPath`) et affiche le modèle qui **nage** en continu et joue l'**attaque** à chaque frappe de zone
+- **Poissons d'ambiance** (`AmbientFish`) : une douzaine de poissons de la zone nagent sous la surface autour du joueur et **sautent** hors de l'eau
+- **Prise** : le poisson pêché sort de l'eau en se débattant et mord dans le vide
 
 ---
 
@@ -146,10 +159,13 @@ src/
 │   │   ├── Weapons.lua          armes
 │   │   ├── Bosses.lua           boss poissons
 │   │   ├── Progression.lua      XP par niveau, rebirth, paramètres du mini-jeu
-│   │   └── Monetization.lua     produits Robux et game passes
+│   │   ├── Monetization.lua     produits Robux et game passes
+│   │   └── Boats.lua            bateaux pilotables
 │   ├── Util/
 │   │   ├── Format.lua           1.2K, 3.5M, minuteurs...
-│   │   └── FishModelFactory.lua modèles de poissons (importés ou de secours)
+│   │   ├── FishModelFactory.lua modèles de poissons (importés ou de secours)
+│   │   ├── FishAnimator.lua     nage + attaque (os ou segments)
+│   │   └── BossPath.lua         trajectoire des boss (serveur + client)
 │   └── Remotes.lua              RemoteEvents / RemoteFunctions
 ├── server/                      → ServerScriptService.Server
 │   ├── Main.server.lua          démarrage
@@ -160,14 +176,15 @@ src/
 │       ├── FishingService       pêche (autorité serveur, anti-triche)
 │       ├── ShopService          cannes, appâts, armes, vente, PNJ
 │       ├── ProgressService      rebirth + voyage
-│       ├── BossService          boss poissons
+│       ├── BossService          boss poissons (hitbox + dégâts)
+│       ├── BoatService          apparition et conduite des bateaux
 │       ├── LevelService         XP / niveaux
 │       ├── ToolService          canne + arme dans le sac à dos
 │       ├── MonetizationService  achats Robux
 │       └── Notifier             notifications
 └── client/                      → StarterPlayerScripts.Client
     ├── Main.client.lua
-    ├── Controllers/             Data, Fishing, Combat, Effects
+    ├── Controllers/             Data, Fishing, Combat, Effects, BossRenderer, AmbientFish, BoatController
     └── UI/                      HUD, Panels (boutiques...), Minigame, Notifications
 blender/
 ├── generate_fish.py             génération des modèles 3D

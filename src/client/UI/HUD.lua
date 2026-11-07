@@ -118,7 +118,7 @@ function HUD.Init(screenGui, openPanel)
 		Name = "Menu",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 12, 0.55, 0),
-		Size = UDim2.fromOffset(130, 330),
+		Size = UDim2.fromOffset(130, 390),
 		BackgroundTransparency = 1,
 		Parent = screenGui,
 	}, { UIKit.List(8) })
@@ -127,6 +127,7 @@ function HUD.Init(screenGui, openPanel)
 		{ "📖 Index", "Index", Color3.fromRGB(80, 180, 160) },
 		{ "⛵ Voyage", "Travel", Color3.fromRGB(230, 170, 50) },
 		{ "🔁 Rebirth", "Rebirth", C.Purple },
+		{ "🚤 Bateau", "SpawnBoat", Color3.fromRGB(40, 110, 190) },
 		{ "⭐ Boutique R$", "Robux", Color3.fromRGB(60, 200, 90) },
 	}
 	for i, b in ipairs(buttons) do

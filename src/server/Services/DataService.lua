@@ -37,6 +37,8 @@ local function template()
 		EquippedBait = nil,
 		Weapons = { Knife = true },
 		EquippedWeapon = "Knife",
+		Boats = { Rowboat = true },
+		EquippedBoat = "Rowboat",
 		Inventory = {}, -- { { Id = fishId, W = poids } }
 		Index = {}, -- [fishId] = nombre attrapés
 		Boosts = { Luck = 0, Gold = 0, Xp = 0 }, -- os.time() d'expiration
