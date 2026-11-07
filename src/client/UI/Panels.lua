@@ -14,6 +14,7 @@ local Progression = require(Config.Progression)
 local Monetization = require(Config.Monetization)
 local Format = require(Shared.Util.Format)
 local RodFactory = require(Shared.Util.RodFactory)
+local WeaponFactory = require(Shared.Util.WeaponFactory)
 local Remotes = require(Shared.Remotes)
 
 local UIKit = require(script.Parent.UIKit)
@@ -235,7 +236,17 @@ end
 
 Builders.Weapons = function()
 	equipmentShop(Weapons, "Weapons", "EquippedWeapon", "BuyWeapon", "EquipWeapon", function(w)
-		return string.format("Dégâts %s • %.1f coups/s • Portée %d%s • Niv. %d", Format.Number(w.Damage), 1 / w.Cooldown, w.Range, w.Ranged and " (distance)" or "", w.Level)
+		local tier = Rods.Tiers[w.Tier]
+		return string.format("%s • Dégâts %s • %.1f coups/s • Portée %d%s • Niv. %d", tier and tier.Name or "", Format.Number(w.Damage), 1 / w.Cooldown, w.Range, w.Ranged and " (distance)" or "", w.Level)
+	end, function(w)
+		local tier = Rods.Tiers[w.Tier]
+		return {
+			TitleColor = tier and tier.Color,
+			Accent = tier and tier.Color,
+			Preview = function()
+				return WeaponFactory.Build(w.Id)
+			end,
+		}
 	end)
 end
 

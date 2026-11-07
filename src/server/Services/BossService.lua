@@ -43,7 +43,8 @@ local function buildHealthBar(state)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, model:GetExtentsSize().Y / 2 + 6, 0)
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = 250
-	gui.Adornee = model.PrimaryPart
+	-- la barre est rangée DANS la hitbox : avec le streaming, elle disparaît avec elle
+	-- (sinon, sans pièce chargée, le client l'affichait au centre de la carte)
 
 	local title = Instance.new("TextLabel")
 	title.Size = UDim2.new(1, 0, 0, 24)
@@ -81,7 +82,7 @@ local function buildHealthBar(state)
 	text.ZIndex = 2
 	text.Parent = bg
 
-	gui.Parent = model
+	gui.Parent = model.PrimaryPart
 	state.Bar = { Fill = fill, Text = text }
 end
 

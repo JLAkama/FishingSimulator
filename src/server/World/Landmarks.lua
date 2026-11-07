@@ -135,9 +135,23 @@ local function port(zone, f)
 	local P = CFrame.lookAt(Vector3.new(origin.X, SEA, origin.Z), Vector3.new(origin.X, SEA, origin.Z) + dir)
 	local pf = Build.Folder("Port", f)
 
-	-- bassin du port (creusé dans le terrain)
-	Terrain:FillBlock(P * CFrame.new(0, SEA + 30, -50), Vector3.new(150, 60, 112), M.Air)
-	Terrain:FillBlock(P * CFrame.new(0, SEA - 20, -50), Vector3.new(150, 40, 112), M.Water)
+	-- bassin du port, creusé avec une grille de cylindres verticaux (fiable quelle que soit
+	-- l'orientation) : on enlève la terre au-dessus de l'eau puis on remplit d'eau
+	for lx = -68, 68, 12 do
+		for lz = 4, -112, -12 do
+			local p = (P * CFrame.new(lx, 0, lz)).Position
+			Terrain:FillCylinder(CFrame.new(p.X, SEA + 30, p.Z), 60, 9, M.Air)
+			Terrain:FillCylinder(CFrame.new(p.X, SEA - 20, p.Z), 40, 9, M.Water)
+		end
+		task.wait()
+	end
+	-- fond sableux du bassin
+	for lx = -68, 68, 16 do
+		for lz = 0, -112, -16 do
+			local p = (P * CFrame.new(lx, 0, lz)).Position
+			Terrain:FillCylinder(CFrame.new(p.X, SEA - 38, p.Z), 4, 11, M.Sand)
+		end
+	end
 	-- quais en pierre
 	local wallH = TOP - SEA + 8
 	Build.Box(pf, Vector3.new(158, wallH, 6), P * CFrame.new(0, TOP - wallH / 2, 3), C.DarkStone, M.Cobblestone)
@@ -230,6 +244,7 @@ function Landmarks.Central(zone, f)
 		S.Shop(f, CFrame.lookAt(pos, Vector3.new(c.X, pos.Y, c.Z)), slot[1], slot[2])
 	end
 	local altarPos = groundPos(c + dirAngle(260) * 100)
+	Build.Flatten(altarPos, 46, 46)
 	rebirthAltar(f, CFrame.lookAt(altarPos, Vector3.new(c.X, altarPos.Y, c.Z)))
 
 	-- marché, bancs, lampadaires, parterres

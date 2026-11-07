@@ -209,6 +209,8 @@ end
 function S.House(parent, cf, o)
 	o = o or {}
 	local m = Build.Model(o.Name or "House", parent)
+	-- terrain plat sous la maison (et devant, pour le comptoir et l'auvent)
+	Build.Flatten((cf * CFrame.new(0, 0, -6)).Position, (o.W or 20) + 8, (o.D or 16) + 28)
 	local W, D, H = o.W or 20, o.D or 16, o.H or 10
 	local floors = o.Floors or 1
 	local total = H * floors
@@ -409,7 +411,13 @@ local function shopProps(m, shopId, front)
 		for i = 0, 1 do
 			Build.VCyl(m, 0.8, 2.4, (front * CFrame.new(7 + i * 2.6, 0.4, -2)).Position, C.Rope, M.Fabric)
 		end
-		S.Rowboat(m, front * CFrame.new(0, 1, -10) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(40, 110, 190))
+		-- barque en réparation posée sur des tréteaux
+		local yardBoat = front * CFrame.new(0, 3.2, -11) * CFrame.Angles(0, math.rad(90), 0)
+		for _, dz in ipairs({ -3.5, 3.5 }) do
+			Build.Box(m, Vector3.new(5.6, 2.8, 0.8), yardBoat * CFrame.new(0, -1.7, dz), C.DarkWood, M.Wood)
+		end
+		S.Rowboat(m, yardBoat, Color3.fromRGB(40, 110, 190))
+		Build.Box(m, Vector3.new(0.6, 0.6, 3), yardBoat * CFrame.new(3.4, -2.8, 0) * CFrame.Angles(0, 0.4, 0), C.LightWood, M.WoodPlanks)
 	elseif shopId == "Travel" then
 		-- mappemonde + barre de bateau
 		Build.Box(m, Vector3.new(5, 0.3, 3.5), front * CFrame.new(-8, 3.6, -2), Color3.fromRGB(230, 210, 160), M.Fabric)
@@ -715,25 +723,92 @@ function S.MarketStall(parent, cf, color)
 	return m
 end
 
+-- Fontaine réaliste : bassin rempli de vraie eau (Terrain), margelle en pierre,
+-- deux vasques avec rideaux d'eau (particules), 4 jets en arc, jet au sommet, lumières sous l'eau
 function S.Fountain(parent, pos)
 	local m = Build.Model("Fountain", parent)
-	local water = Color3.fromRGB(80, 170, 230)
-	Build.VCyl(m, 2.4, 26, pos + UP * 1.2, C.Stone, M.Marble)
-	Build.VCyl(m, 0.4, 23, pos + UP * 2.3, water, M.Glass, { Transparency = 0.3, CanCollide = false })
-	Build.VCyl(m, 7, 3, pos + UP * 5, C.Stone, M.Marble)
-	Build.VCyl(m, 1.2, 11, pos + UP * 8.5, C.Stone, M.Marble)
-	Build.VCyl(m, 0.3, 9.6, pos + UP * 9.1, water, M.Glass, { Transparency = 0.3, CanCollide = false })
-	Build.VCyl(m, 4, 1.6, pos + UP * 11, C.Stone, M.Marble)
-	local top = Build.Ball(m, 2.2, pos + UP * 13.3, C.Gold, M.Metal)
-	local spray = Build.Particles(top, { Color = Color3.fromRGB(200, 235, 255), Size = 0.5, Rate = 40, Life = 1.2, Speed = 8, LightEmission = 0.3, Acceleration = Vector3.new(0, -25, 0), Drag = 0 })
-	spray.SpreadAngle = Vector2.new(25, 25)
-	spray.EmissionDirection = Enum.NormalId.Top
-	-- poissons décoratifs crachant de l'eau
+	local Terrain = workspace.Terrain
+	local stone = Color3.fromRGB(215, 210, 200)
+	local stoneDark = Color3.fromRGB(170, 165, 155)
+	local waterTint = Color3.fromRGB(110, 190, 235)
+	local RAD = 13
+	local y = pos.Y
+
+	-- bassin : on creuse puis on remplit d'eau Terrain (animée, transparente)
+	Terrain:FillCylinder(CFrame.new(pos.X, y + 1, pos.Z), 8, RAD + 0.5, Enum.Material.Air)
+	Terrain:FillCylinder(CFrame.new(pos.X, y - 4.5, pos.Z), 3, RAD + 3, Enum.Material.Slate)
+	Terrain:FillCylinder(CFrame.new(pos.X, y - 1.6, pos.Z), 2.8, RAD + 0.5, Enum.Material.Water)
+	Build.VCyl(m, 0.4, RAD * 2 + 1, Vector3.new(pos.X, y - 3, pos.Z), Color3.fromRGB(70, 120, 140), M.Slate)
+	-- pièces au fond
+	for _ = 1, 14 do
+		local a, d = R(0, math.pi * 2), R(2, RAD - 2)
+		Build.Cyl(m, 0.12, 0.6, CFrame.new(pos.X + math.cos(a) * d, y - 2.7, pos.Z + math.sin(a) * d) * CFrame.Angles(R(-0.2, 0.2), R(0, 6), math.rad(90)), C.Gold, M.Metal, { CanCollide = false })
+	end
+	-- lumières sous l'eau
+	for k = 0, 3 do
+		local a = k * math.pi / 2 + math.pi / 4
+		local l = Build.Box(m, Vector3.new(0.6, 0.3, 0.6), CFrame.new(pos.X + math.cos(a) * (RAD - 2), y - 2.6, pos.Z + math.sin(a) * (RAD - 2)), Color3.fromRGB(160, 220, 255), M.Neon, { CanCollide = false })
+		Build.Light(l, Color3.fromRGB(120, 200, 255), 14, 1.2)
+	end
+
+	-- margelle : 28 blocs en arc + chaperon
+	local n = 28
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		local cf = CFrame.new(pos.X + math.cos(a) * (RAD + 0.6), y + 0.4, pos.Z + math.sin(a) * (RAD + 0.6)) * CFrame.Angles(0, -a, 0)
+		Build.Box(m, Vector3.new(1.6, 2.4, 3.2), cf, k % 2 == 0 and stone or stoneDark, M.Marble)
+		Build.Box(m, Vector3.new(2.2, 0.5, 3.4), cf * CFrame.new(0.15, 1.4, 0), stone, M.Marble)
+	end
+
+	-- colonne centrale octogonale
+	Build.VCyl(m, 2, 6, Vector3.new(pos.X, y - 1.8, pos.Z), stoneDark, M.Marble)
+	for k = 0, 1 do
+		Build.Box(m, Vector3.new(3, 7, 3), CFrame.new(pos.X, y + 2, pos.Z) * CFrame.Angles(0, math.rad(45 * k), 0), stone, M.Marble)
+	end
+
+	-- vasques : plateau + lèvre + disque d'eau + rideau d'eau qui retombe
+	local function basin(height, d)
+		local c = Vector3.new(pos.X, y + height, pos.Z)
+		Build.VCyl(m, 0.9, d, c, stone, M.Marble)
+		Build.VCyl(m, 0.5, d + 0.6, c + Vector3.new(0, 0.55, 0), stoneDark, M.Marble)
+		Build.VCyl(m, 0.25, d - 0.6, c + Vector3.new(0, 0.75, 0), waterTint, M.Glass, { Transparency = 0.25, CanCollide = false })
+		-- dessous sculpté
+		Build.VCyl(m, 0.6, d * 0.6, c - Vector3.new(0, 0.7, 0), stoneDark, M.Marble)
+		local drops = 14
+		for k = 0, drops - 1 do
+			local a = k / drops * math.pi * 2
+			local e = Build.Box(m, Vector3.new(0.4, 0.2, 0.4), CFrame.new(c + Vector3.new(math.cos(a) * (d / 2 + 0.25), 0.7, math.sin(a) * (d / 2 + 0.25))), waterTint, nil, { Transparency = 1, CanCollide = false, CanQuery = false, Name = "Spill" })
+			local p = Build.Particles(e, { Color = Color3.fromRGB(200, 235, 255), Size = 0.35, Rate = 22, Life = 0.4, Speed = 1, LightEmission = 0.15, Acceleration = Vector3.new(math.cos(a) * 3, -40, math.sin(a) * 3), Drag = 0 })
+			p.SpreadAngle = Vector2.new(5, 5)
+			p.EmissionDirection = Enum.NormalId.Bottom
+			p.Lifetime = NumberRange.new(height / 10, height / 9)
+		end
+	end
+	basin(5.8, 13)
+	Build.VCyl(m, 3, 1.8, Vector3.new(pos.X, y + 7.6, pos.Z), stone, M.Marble)
+	basin(9.2, 6.5)
+
+	-- sommet : pomme de pin en pierre + jet vertical
+	Build.VCyl(m, 1.4, 1.2, Vector3.new(pos.X, y + 10.6, pos.Z), stone, M.Marble)
+	local top = Build.Ball(m, 1.6, Vector3.new(pos.X, y + 11.8, pos.Z), stone, M.Marble)
+	local jet = Build.Particles(top, { Color = Color3.fromRGB(215, 240, 255), Size = 0.45, Rate = 60, Life = 1.1, Speed = 13, LightEmission = 0.2, Acceleration = Vector3.new(0, -28, 0), Drag = 0 })
+	jet.SpreadAngle = Vector2.new(9, 9)
+	jet.EmissionDirection = Enum.NormalId.Top
+
+	-- 4 jets en arc depuis la margelle vers le centre
 	for k = 0, 3 do
 		local a = k * math.pi / 2
-		local p = pos + Vector3.new(math.cos(a) * 3.5, 6.5, math.sin(a) * 3.5)
-		Nature.Ellipsoid(m, Vector3.new(1.4, 1.2, 2.6), CFrame.lookAt(p, p + Vector3.new(math.cos(a), -0.3, math.sin(a))), C.Gold, M.Metal)
+		local from = Vector3.new(pos.X + math.cos(a) * (RAD - 0.5), y + 1.9, pos.Z + math.sin(a) * (RAD - 0.5))
+		-- petite gargouille en forme de poisson
+		Nature.Ellipsoid(m, Vector3.new(1.2, 1.1, 2.4), CFrame.lookAt(from, Vector3.new(pos.X, y + 1.9, pos.Z)), stoneDark, M.Marble)
+		local nozzle = Build.Box(m, Vector3.new(0.3, 0.3, 0.3), CFrame.lookAt(from, Vector3.new(pos.X, y + 9, pos.Z)) * CFrame.new(0, 0, -1.3), waterTint, nil, { Transparency = 1, CanCollide = false, CanQuery = false })
+		local arc = Build.Particles(nozzle, { Color = Color3.fromRGB(205, 235, 255), Size = 0.35, Rate = 40, Life = 1, Speed = 12, LightEmission = 0.15, Acceleration = Vector3.new(0, -32, 0), Drag = 0 })
+		arc.SpreadAngle = Vector2.new(3, 3)
+		arc.EmissionDirection = Enum.NormalId.Front
 	end
+
+	-- brume et éclaboussures à la surface
+	Build.Emitter(m, Vector3.new(pos.X, y - 0.2, pos.Z), Vector3.new(14, 0.5, 14), { Color = Color3.fromRGB(235, 248, 255), Texture = "rbxasset://textures/particles/smoke_main.dds", Size = 2.5, Rate = 6, Life = 2, Speed = 0.6, LightEmission = 0.1 })
 	return m
 end
 
@@ -819,6 +894,7 @@ end
 
 function S.Pyramid(parent, pos, size)
 	local m = Build.Model("Pyramid", parent)
+	Build.Flatten(pos, size + 14, size + 20)
 	local steps = 10
 	local col = Color3.fromRGB(220, 190, 130)
 	for i = 0, steps - 1 do
@@ -835,6 +911,7 @@ end
 
 function S.AdobeHouse(parent, cf, scale)
 	local m = Build.Model("AdobeHouse", parent)
+	Build.Flatten(cf.Position, 26 * (scale or 1), 24 * (scale or 1))
 	local s = scale or 1
 	local col = Color3.fromRGB(215, 165, 105)
 	local W, D, H = 18 * s, 14 * s, 10 * s
@@ -1001,6 +1078,7 @@ end
 function S.Temple(parent, cf, o)
 	o = o or {}
 	local m = Build.Model("Temple", parent)
+	Build.Flatten(cf.Position, (o.W or 30) + 14, (o.D or 40) + 14)
 	local col = o.color or Color3.fromRGB(110, 150, 150)
 	local W, D = o.W or 30, o.D or 40
 	for i = 0, 2 do

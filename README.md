@@ -16,7 +16,7 @@ Le projet est organisé pour **[Rojo](https://rojo.space)** : tout le code Luau 
 | **Poissons** | 64 poissons (8 par zone) + 6 trophées de boss. Donnent de l'**XP** (à la prise) et du **gold** (à la vente) |
 | **Zones** | Île Principale, Grand Océan, Île de la Jungle (niv. 5), Île Désertique (15), Île Gobelin / Pirate (30), Île Enneigée (50), Île Volcanique (75), Île des Abysses (100). Chaque zone augmente la difficulté de la pêche **et du boss** |
 | **Boss poissons** | Un boss par île thématique (Silure Ancestral, Ver des Sables Géant, Requin Fantôme du Capitaine, Léviathan de Glace, Serpent de Magma, Kraken des Abysses), il nage au bout du ponton, frappe des zones (cercle rouge à esquiver). Vie / dégâts / récompenses × `BossMult` de la zone |
-| **Armes** | 7 armes (couteau, harpon, sabre, trident, hache, lance, faux), corps à corps ou à distance |
+| **Armes** | 7 armes en 5 designs low-poly (planche « Weapon Progression ») : **Épée en Arête** (Commun), **Lame Harpon** / **Harpon Doré** (Rare), **Dague de Givre** / **Dague du Blizzard** (Épique), **Épée de Minerai Volcanique** (Légendaire), **Trident Céleste** (Mythique), avec aperçu 3D en boutique |
 | **Appâts** | 6 appâts consommés à chaque lancer, augmentent le taux de drop des poissons rares |
 | **Vente** | PNJ vendeur sur l'île centrale (vente à l'unité ou « Tout vendre ») |
 | **Rebirth** | Remet niveau / gold / cannes / appâts à zéro → +50 % gold, +10 % chance, +25 % dégâts par rebirth |
@@ -190,6 +190,7 @@ src/
 │   │   ├── FishModelFactory.lua modèles de poissons (importés ou de secours)
 │   │   ├── FishAnimator.lua     nage + attaque (os ou segments)
 │   │   ├── RodFactory.lua       designs des cannes à pêche
+│   │   ├── WeaponFactory.lua    designs des armes
 │   │   └── BossPath.lua         trajectoire des boss (serveur + client)
 │   └── Remotes.lua              RemoteEvents / RemoteFunctions
 ├── server/                      → ServerScriptService.Server

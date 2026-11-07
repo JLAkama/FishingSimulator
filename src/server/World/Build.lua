@@ -259,6 +259,19 @@ function Build.FindShore(center, dir, fromDist, toDist)
 	return toDist
 end
 
+-- Aplatit le terrain autour de pos (sol à la hauteur pos.Y) avant de construire un bâtiment
+function Build.Flatten(pos, width, depth)
+	local _, mat = Build.Ground(pos.X, pos.Z)
+	if mat == Enum.Material.Air or mat == Enum.Material.Water then
+		mat = Enum.Material.Ground
+	end
+	local s = math.max(width, depth)
+	Terrain:FillBlock(CFrame.new(pos.X, pos.Y - 5, pos.Z), Vector3.new(s, 10, s), mat)
+	Terrain:FillBlock(CFrame.new(pos.X, pos.Y + 24, pos.Z), Vector3.new(s, 48, s), Enum.Material.Air)
+	-- bord en pente douce
+	Terrain:FillBlock(CFrame.new(pos.X, pos.Y - 7, pos.Z), Vector3.new(s + 12, 10, s + 12), mat)
+end
+
 ---------------------------------------------------------------- placement
 local reserved = {}
 

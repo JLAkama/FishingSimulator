@@ -83,15 +83,21 @@ local function fillIsland(zone)
 	local c, R = zone.Center, zone.IslandRadius
 	local bottom = SEA - 40
 	local lobes = islandLobes(zone)
-	-- plage douce -> terre
-	for _, l in ipairs(lobes) do
-		cyl(l.Pos, l.R + 22, bottom, SEA + 2, theme.Beach)
-	end
-	for _, l in ipairs(lobes) do
-		cyl(l.Pos, l.R + 10, bottom, TOP - 3, theme.Beach)
-	end
-	for _, l in ipairs(lobes) do
-		cyl(l.Pos, l.R, bottom, TOP, theme.Ground)
+	-- pente douce : hauts-fonds -> plage -> herbe, par petites marches que le terrain lisse
+	local steps = {
+		{ 34, SEA - 3, theme.Beach },
+		{ 27, SEA + 0.5, theme.Beach },
+		{ 20, SEA + 2, theme.Beach },
+		{ 14, SEA + 3.5, theme.Beach },
+		{ 8, TOP - 2.5, theme.Beach },
+		{ 4, TOP - 1, theme.Ground },
+		{ 0, TOP, theme.Ground },
+	}
+	for _, s in ipairs(steps) do
+		for _, l in ipairs(lobes) do
+			cyl(l.Pos, l.R + s[1], bottom, s[2], s[3])
+		end
+		task.wait()
 	end
 	task.wait()
 

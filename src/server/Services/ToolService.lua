@@ -5,30 +5,11 @@ local Config = ReplicatedStorage:WaitForChild("Shared").Config
 local Rods = require(Config.Rods)
 local Weapons = require(Config.Weapons)
 local RodFactory = require(ReplicatedStorage.Shared.Util.RodFactory)
+local WeaponFactory = require(ReplicatedStorage.Shared.Util.WeaponFactory)
 
 local DataService = require(script.Parent.DataService)
 
 local ToolService = {}
-
-local function makePart(name, size, color, material)
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Size = size
-	p.Color = color
-	p.Material = material or Enum.Material.SmoothPlastic
-	p.CanCollide = false
-	p.Massless = true
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	return p
-end
-
-local function weld(a, b)
-	local w = Instance.new("WeldConstraint")
-	w.Part0 = a
-	w.Part1 = b
-	w.Parent = a
-end
 
 -- Canne : tige le long de -Z, tenue par l'extrémité arrière, inclinée vers le haut
 function ToolService.BuildRod(rodId)
@@ -62,29 +43,14 @@ function ToolService.BuildWeapon(weaponId)
 	tool:SetAttribute("ToolType", "Weapon")
 	tool:SetAttribute("ItemId", cfg.Id)
 
-	local handle = makePart("Handle", Vector3.new(0.35, 0.35, 1.2), Color3.fromRGB(70, 50, 35), Enum.Material.Wood)
-	handle.CFrame = CFrame.new()
-	handle.Parent = tool
-
-	local bladeLength = cfg.Ranged and 4.5 or 3
-	local blade = makePart("Blade", Vector3.new(0.15, 0.5, bladeLength), cfg.Color, Enum.Material.Metal)
-	blade.CFrame = CFrame.new(0, 0, -0.6 - bladeLength / 2)
-	blade.Parent = tool
-	weld(handle, blade)
-
-	local guard = makePart("Guard", Vector3.new(0.9, 0.2, 0.2), Color3.fromRGB(200, 170, 80), Enum.Material.Metal)
-	guard.CFrame = CFrame.new(0, 0, -0.6)
-	guard.Parent = tool
-	weld(handle, guard)
-
-	if cfg.Ranged or cfg.Id == "Trident" then
-		for _, x in ipairs({ -0.35, 0, 0.35 }) do
-			local prong = makePart("Prong", Vector3.new(0.12, 0.12, 0.8), cfg.Color, Enum.Material.Metal)
-			prong.CFrame = CFrame.new(x, 0, -0.6 - bladeLength - 0.3)
-			prong.Parent = tool
-			weld(handle, prong)
-		end
+	-- design low-poly (WeaponFactory) : on déplace toutes ses pièces dans le Tool
+	local model = WeaponFactory.Build(cfg.Id)
+	for _, child in ipairs(model:GetChildren()) do
+		child.Parent = tool
 	end
+	model:Destroy()
+	-- lame vers l'avant, légèrement relevée
+	tool.Grip = CFrame.Angles(math.rad(-15), 0, 0)
 	return tool
 end
 

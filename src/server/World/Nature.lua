@@ -151,25 +151,32 @@ end
 -- Sapin en étages (option neige)
 function Nature.Pine(parent, x, z, o)
 	o = o or {}
-	local s = (o.scale or 1) * R(0.8, 1.3)
+	local s = (o.scale or 1) * R(0.7, 1.05)
 	local y = Build.Ground(x, z)
 	local m = Build.Model("Pine", parent)
-	Build.VCyl(m, 6 * s, 1.4 * s, Vector3.new(x, y + 2.5 * s, z), Color3.fromRGB(90, 60, 40), M.Wood)
-	local green = o.dark and Color3.fromRGB(30, 80, 50) or Color3.fromRGB(40, 105, 60)
-	local tiers = 5
+	local snowColor = Color3.fromRGB(245, 250, 255)
+	-- tronc fin et haut
+	Build.VCyl(m, 15 * s, 1 * s, Vector3.new(x, y + 7 * s, z), Color3.fromRGB(95, 62, 40), M.Wood)
+	local greens = o.dark and { Color3.fromRGB(28, 78, 48), Color3.fromRGB(36, 92, 56) } or { Color3.fromRGB(38, 105, 58), Color3.fromRGB(50, 125, 66) }
+	-- étages coniques : chaque étage = 3 disques empilés de plus en plus étroits
+	local tiers = 6
+	local ty = y + 3.2 * s
 	for i = 0, tiers - 1 do
-		local w = (10 - i * 1.8) * s
-		local ty = y + (5 + i * 3.2) * s
-		for k = 0, 2 do
-			Build.Box(m, Vector3.new(w, 2.6 * s, w), CFrame.new(x, ty, z) * CFrame.Angles(0, math.rad(k * 30), 0), green, M.Grass, { CanCollide = i == 0 })
+		local w = (8.5 - i * 1.25) * s
+		local col = greens[i % 2 + 1]
+		local h = 0.75 * s
+		for k, f in ipairs({ 1, 0.72, 0.45 }) do
+			Build.VCyl(m, h, w * f, Vector3.new(x, ty + (k - 1) * h, z), col, M.Grass, { CanCollide = i == 0 and k == 1 })
 		end
 		if o.snow then
-			for k = 0, 2 do
-				Build.Box(m, Vector3.new(w * 0.85, 0.5 * s, w * 0.85), CFrame.new(x, ty + 1.45 * s, z) * CFrame.Angles(0, math.rad(k * 30 + 15), 0), Color3.fromRGB(245, 250, 255), M.Snow, { CanCollide = false })
-			end
+			Build.VCyl(m, 0.25 * s, w * 0.55, Vector3.new(x, ty + 2.6 * h, z), snowColor, M.Snow, { CanCollide = false })
+			Build.VCyl(m, 0.2 * s, w * 0.95, Vector3.new(x, ty + 0.5 * h, z), snowColor, M.Snow, { CanCollide = false, Transparency = 0.1 })
 		end
+		ty += 1.85 * s
 	end
-	Build.Box(m, Vector3.new(1.2, 2.5, 1.2) * s, CFrame.new(x, y + (5 + tiers * 3.2) * s, z) * CFrame.Angles(0, math.rad(45), 0), o.snow and Color3.fromRGB(245, 250, 255) or green, M.Grass)
+	-- pointe
+	Build.VCyl(m, 1.2 * s, 1 * s, Vector3.new(x, ty + 0.3 * s, z), o.snow and snowColor or greens[1], M.Grass)
+	Build.VCyl(m, 1 * s, 0.45 * s, Vector3.new(x, ty + 1.3 * s, z), o.snow and snowColor or greens[2], M.Grass)
 	return m
 end
 
