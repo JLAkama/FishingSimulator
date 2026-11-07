@@ -54,6 +54,60 @@ local function fillOcean()
 	end
 end
 
+---------------------------------------------------------------- limite de la carte
+-- Chaîne de montagnes tout autour de l'océan + mur invisible juste devant (impossible
+-- d'escalader, de sauter ou de passer en bateau)
+local function buildBoundary()
+	local R0 = Settings.BoundaryRadius
+	local rngB = Random.new(77)
+	local n = math.floor(2 * math.pi * R0 / 105)
+	for i = 0, n - 1 do
+		local a = i / n * math.pi * 2 + rngB:NextNumber(-0.01, 0.01)
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local r = rngB:NextNumber(85, 140)
+		local p = dir * (R0 + r * 0.5 + rngB:NextNumber(0, 40))
+		-- massif rocheux
+		Terrain:FillBall(Vector3.new(p.X, SEA - r * 0.2, p.Z), r, Enum.Material.Rock)
+		-- crête en ardoise
+		local r2 = r * rngB:NextNumber(0.45, 0.62)
+		local top = Vector3.new(p.X, SEA + r * 0.55, p.Z) + dir * rngB:NextNumber(-10, 25)
+		Terrain:FillBall(top, r2, Enum.Material.Slate)
+		-- sommet enneigé
+		Terrain:FillBall(top + Vector3.new(0, r2 * 0.72, 0), r2 * 0.42, Enum.Material.Snow)
+		-- second rang de pics derrière, plus hauts
+		if i % 2 == 0 then
+			local back = dir * (R0 + r * 1.3 + 60)
+			Terrain:FillBall(Vector3.new(back.X, SEA + r * 0.5, back.Z), r * 0.8, Enum.Material.Rock)
+			Terrain:FillBall(Vector3.new(back.X, SEA + r * 1.15, back.Z), r * 0.35, Enum.Material.Snow)
+		end
+		if i % 3 == 0 then
+			task.wait()
+		end
+	end
+
+	-- mur invisible (polygone de 120 côtés) devant le pied des montagnes
+	local wallFolder = Instance.new("Folder")
+	wallFolder.Name = "Boundary"
+	wallFolder.Parent = map
+	local segs = 120
+	local wr = R0 - 80
+	local segLen = 2 * math.pi * wr / segs + 8
+	for i = 0, segs - 1 do
+		local a = (i + 0.5) / segs * math.pi * 2
+		local pos = Vector3.new(math.cos(a) * wr, SEA + 300, math.sin(a) * wr)
+		local wall = Instance.new("Part")
+		wall.Name = "InvisibleWall"
+		wall.Anchored = true
+		wall.CanCollide = true
+		wall.CanQuery = false
+		wall.CanTouch = false
+		wall.Transparency = 1
+		wall.Size = Vector3.new(segLen, 700, 8)
+		wall.CFrame = CFrame.lookAt(pos, Vector3.new(0, pos.Y, 0))
+		wall.Parent = wallFolder
+	end
+end
+
 ---------------------------------------------------------------- îles
 local function islandLobes(zone)
 	local c, R = zone.Center, zone.IslandRadius
@@ -234,6 +288,7 @@ function MapBuilder.Build()
 
 	step("Ambiance", setupLighting)
 	step("Océan", fillOcean)
+	step("Chaîne de montagnes (limite de la carte)", buildBoundary)
 	for _, zoneId in ipairs(Zones.Order) do
 		local zone = Zones.Get(zoneId)
 		if zone.Center then
@@ -254,7 +309,7 @@ function MapBuilder.Build()
 		end
 	end
 	step("Décor de l'océan", function()
-		Landmarks.Ocean(Zones.List, Build.Folder("Ocean", map), Settings.MapSize)
+		Landmarks.Ocean(Zones.List, Build.Folder("Ocean", map), (Settings.BoundaryRadius - 250) * 2)
 	end)
 
 	map:SetAttribute("Generated", true)

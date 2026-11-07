@@ -16,8 +16,8 @@ local Effects = require(script.Parent.Effects)
 
 local AmbientFish = {}
 
-local MAX_FISH = 12
-local MIN_DIST, MAX_DIST, DESPAWN = 25, 110, 200
+local MAX_FISH = 34
+local MIN_DIST, MAX_DIST, DESPAWN = 18, 140, 220
 
 local player = Players.LocalPlayer
 local rng = Random.new()
@@ -66,7 +66,7 @@ end
 local function spawnOne(rootPos)
 	local a = rng:NextNumber(0, math.pi * 2)
 	local d = rng:NextNumber(MIN_DIST, MAX_DIST)
-	local pos = Vector3.new(rootPos.X + math.cos(a) * d, Settings.SeaLevel - rng:NextNumber(1.8, 3.5), rootPos.Z + math.sin(a) * d)
+	local pos = Vector3.new(rootPos.X + math.cos(a) * d, Settings.SeaLevel - rng:NextNumber(1.8, 4), rootPos.Z + math.sin(a) * d)
 	if not isDeepWater(pos) then
 		return
 	end
@@ -74,19 +74,33 @@ local function spawnOne(rootPos)
 	if not fish then
 		return
 	end
-	local model = Factory.GetFishModel(fish, rng:NextNumber(1.1, 2.2))
-	model.Parent = folder
-	table.insert(swimmers, {
-		Model = model,
-		Anim = FishAnimator.new(model, { speed = rng:NextNumber(0.8, 1.3) }),
-		Pos = pos,
+	-- les poissons communs nagent souvent en banc (3 à 6), les plus rares seuls
+	local rarity = Rarities.Get(fish.Rarity)
+	local count = (rarity.Rank <= 2 and rng:NextNumber() < 0.6) and rng:NextInteger(3, 6) or 1
+	local school = {
 		Heading = rng:NextNumber(0, math.pi * 2),
 		Turn = 0,
 		Speed = rng:NextNumber(5, 11),
-		Depth = pos.Y,
-		NextJump = os.clock() + rng:NextNumber(6, 25),
-		JumpT = nil,
-	})
+		Leader = nil,
+	}
+	local scale = count > 1 and rng:NextNumber(0.9, 1.4) or rng:NextNumber(1.2, 2.3)
+	for k = 1, count do
+		local offset = k == 1 and Vector3.zero or Vector3.new(rng:NextNumber(-4, 4), rng:NextNumber(-1, 0.6), rng:NextNumber(-4, 4))
+		local model = Factory.GetFishModel(fish, scale * rng:NextNumber(0.85, 1.1))
+		model.Parent = folder
+		local s = {
+			Model = model,
+			Anim = FishAnimator.new(model, { speed = rng:NextNumber(0.9, 1.3) }),
+			Pos = pos + offset,
+			Offset = offset,
+			School = school,
+			Depth = pos.Y + offset.Y,
+			NextJump = os.clock() + rng:NextNumber(8, 35),
+			JumpT = nil,
+		}
+		school.Leader = school.Leader or s
+		table.insert(swimmers, s)
+	end
 end
 
 local function update(dt)
@@ -96,26 +110,40 @@ local function update(dt)
 		return
 	end
 	local now = os.clock()
+	-- direction de chaque banc (calculée une fois par banc, sur son meneur)
+	for _, s in ipairs(swimmers) do
+		local school = s.School
+		if school.Leader == s or not (school.Leader and school.Leader.Model.Parent) then
+			school.Leader = s
+			school.Turn = math.clamp(school.Turn + rng:NextNumber(-1, 1) * dt * 1.5, -0.8, 0.8)
+			school.Heading += school.Turn * dt
+			local dir = Vector3.new(math.cos(school.Heading), 0, math.sin(school.Heading))
+			if rng:NextNumber() < dt * 2 and not isDeepWater(s.Pos + dir * 10) then
+				school.Heading += math.pi
+			end
+		end
+	end
 	for i = #swimmers, 1, -1 do
 		local s = swimmers[i]
 		if (s.Pos - root.Position).Magnitude > DESPAWN or not s.Model.Parent then
 			s.Model:Destroy()
 			table.remove(swimmers, i)
 		else
-			-- direction : virages doux aléatoires, demi-tour devant la terre
-			s.Turn += rng:NextNumber(-1, 1) * dt * 1.5
-			s.Turn = math.clamp(s.Turn, -0.8, 0.8)
-			s.Heading += s.Turn * dt
-			local dir = Vector3.new(math.cos(s.Heading), 0, math.sin(s.Heading))
-			if rng:NextNumber() < dt * 2 and not isDeepWater(s.Pos + dir * 8) then
-				s.Heading += math.pi
-				dir = -dir
+			local school = s.School
+			local dir = Vector3.new(math.cos(school.Heading), 0, math.sin(school.Heading))
+			local pos
+			if school.Leader ~= s and school.Leader then
+				-- suit le meneur en gardant sa place dans le banc
+				local target = school.Leader.Pos + s.Offset
+				local delta = Vector3.new(target.X - s.Pos.X, 0, target.Z - s.Pos.Z)
+				pos = s.Pos + dir * school.Speed * dt + delta * math.min(1, dt * 2)
+			else
+				pos = s.Pos + dir * school.Speed * dt
 			end
-			local pos = s.Pos + dir * s.Speed * dt
 			local y = s.Depth + math.sin(now * 1.3 + i) * 0.3
 			local pitch = 0
-			-- saut hors de l'eau
-			if not s.JumpT and now > s.NextJump then
+			-- saut hors de l'eau (seulement les poissons seuls ou meneurs)
+			if school.Leader == s and not s.JumpT and now > s.NextJump then
 				s.JumpT = 0
 				s.Anim:Attack(0.6)
 				Effects.Splash(Vector3.new(pos.X, Settings.SeaLevel, pos.Z), 5)
@@ -125,17 +153,16 @@ local function update(dt)
 				local k = s.JumpT / 1.1
 				if k >= 1 then
 					s.JumpT = nil
-					s.NextJump = now + rng:NextNumber(8, 30)
+					s.NextJump = now + rng:NextNumber(8, 35)
 					Effects.Splash(Vector3.new(pos.X, Settings.SeaLevel, pos.Z), 6)
 				else
 					y = s.Depth + math.sin(k * math.pi) * 9
 					pitch = math.cos(k * math.pi) * 0.9
-					pos += dir * s.Speed * dt * 1.5
+					pos += dir * school.Speed * dt * 1.5
 				end
 			end
 			s.Pos = Vector3.new(pos.X, y, pos.Z)
-			local cf = CFrame.lookAt(s.Pos, s.Pos + dir) * CFrame.Angles(pitch, 0, 0)
-			s.Anim:Step(dt, cf)
+			s.Anim:Step(dt, CFrame.lookAt(s.Pos, s.Pos + dir) * CFrame.Angles(pitch, 0, 0))
 		end
 	end
 end
@@ -147,7 +174,7 @@ function AmbientFish.Init()
 	RunService.RenderStepped:Connect(update)
 	task.spawn(function()
 		while true do
-			task.wait(0.8)
+			task.wait(0.3)
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			if root and #swimmers < MAX_FISH and ReplicatedStorage:GetAttribute("MapReady") then

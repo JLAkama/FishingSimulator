@@ -219,12 +219,13 @@ function S.House(parent, cf, o)
 	local timber = o.Timber or C.DarkWood
 	local roofColor = o.Roof or C.RoofRed
 
-	-- fondation + plancher
-	Build.Box(m, Vector3.new(W + 2, 3, D + 2), cf * CFrame.new(0, -0.5, 0), C.DarkStone, M.Cobblestone)
+	-- fondation profonde (+ plancher) : elle s'enfonce dans le sol, aucun vide visible même en pente
+	Build.Box(m, Vector3.new(W + 2, 10, D + 2), cf * CFrame.new(0, -4, 0), C.DarkStone, M.Cobblestone)
 	local base = cf * CFrame.new(0, 1, 0)
 	Build.Box(m, Vector3.new(W - 1, 0.3, D - 1), base * CFrame.new(0, 0.15, 0), C.LightWood, M.WoodPlanks)
 	-- marches devant la porte
-	Build.Box(m, Vector3.new(7, 1, 2), base * CFrame.new(0, -0.5, -D / 2 - 1.6), C.Stone, M.Cobblestone)
+	Build.Box(m, Vector3.new(7, 6, 2), cf * CFrame.new(0, -2.5, -D / 2 - 2), C.Stone, M.Cobblestone)
+	Build.Box(m, Vector3.new(8, 6, 2), cf * CFrame.new(0, -3, -D / 2 - 3.8), C.Stone, M.Cobblestone)
 
 	-- murs (ouverture pour la porte)
 	local doorW, doorH = 5, 8
@@ -235,9 +236,13 @@ function S.House(parent, cf, o)
 	Build.Box(m, Vector3.new(sideW, total, 1), base * CFrame.new(-(doorW / 2 + sideW / 2), total / 2, -D / 2 + 0.5), wall, wallMat)
 	Build.Box(m, Vector3.new(sideW, total, 1), base * CFrame.new(doorW / 2 + sideW / 2, total / 2, -D / 2 + 0.5), wall, wallMat)
 	Build.Box(m, Vector3.new(doorW, total - doorH, 1), base * CFrame.new(0, doorH + (total - doorH) / 2, -D / 2 + 0.5), wall, wallMat)
-	-- porte entrouverte
-	local door = Build.Box(m, Vector3.new(doorW - 0.4, doorH - 0.2, 0.3), base * CFrame.new(-doorW / 2 + 0.2, doorH / 2, -D / 2 + 0.3) * CFrame.Angles(0, math.rad(-70), 0) * CFrame.new((doorW - 0.4) / 2, 0, 0), C.Wood, M.WoodPlanks)
-	Build.Ball(m, 0.35, (door.CFrame * CFrame.new(1.8, 0, -0.3)).Position, C.Gold, M.Metal)
+	-- porte fermée, encastrée dans l'ouverture (plus de porte de travers qui traverse le mur)
+	local door = Build.Box(m, Vector3.new(doorW, doorH, 0.5), base * CFrame.new(0, doorH / 2, -D / 2 + 0.6), C.Wood, M.WoodPlanks)
+	for _, x in ipairs({ -1.2, 1.2 }) do
+		Build.Box(m, Vector3.new(1.6, doorH - 1.6, 0.1), door.CFrame * CFrame.new(x, -0.2, -0.3), C.DarkWood, M.WoodPlanks, { CanCollide = false })
+	end
+	Build.Box(m, Vector3.new(1.6, 1.2, 0.1), door.CFrame * CFrame.new(0, doorH / 2 - 1.2, -0.3), C.Glass, M.Glass, { CanCollide = false, Transparency = 0.2 })
+	Build.Ball(m, 0.4, (door.CFrame * CFrame.new(doorW / 2 - 0.7, -0.4, -0.35)).Position, C.Gold, M.Metal, { CanCollide = false })
 	-- encadrement de porte
 	for _, x in ipairs({ -doorW / 2 - 0.3, doorW / 2 + 0.3 }) do
 		Build.Box(m, Vector3.new(0.6, doorH + 0.6, 1.3), base * CFrame.new(x, doorH / 2, -D / 2 + 0.5), timber, M.Wood)
@@ -916,6 +921,7 @@ function S.AdobeHouse(parent, cf, scale)
 	local col = Color3.fromRGB(215, 165, 105)
 	local W, D, H = 18 * s, 14 * s, 10 * s
 	Build.Box(m, Vector3.new(W, H, D), cf * CFrame.new(0, H / 2, 0), col, M.Sandstone)
+	Build.Box(m, Vector3.new(W + 1, 8, D + 1), cf * CFrame.new(0, -3.6, 0), col:Lerp(Color3.new(0, 0, 0), 0.2), M.Sandstone)
 	Build.Box(m, Vector3.new(W * 0.55, H * 0.7, D * 0.6), cf * CFrame.new(W * 0.15, H + H * 0.35, D * 0.1), col:Lerp(Color3.new(1, 1, 1), 0.1), M.Sandstone)
 	Build.Box(m, Vector3.new(W + 0.6, 0.8, D + 0.6), cf * CFrame.new(0, H, 0), col:Lerp(Color3.new(0, 0, 0), 0.15), M.Sandstone)
 	-- poutres qui dépassent
@@ -1081,6 +1087,8 @@ function S.Temple(parent, cf, o)
 	Build.Flatten(cf.Position, (o.W or 30) + 14, (o.D or 40) + 14)
 	local col = o.color or Color3.fromRGB(110, 150, 150)
 	local W, D = o.W or 30, o.D or 40
+	-- socle enterré (pas de vide sous les marches)
+	Build.Box(m, Vector3.new(W + 8, 8, D + 8), cf * CFrame.new(0, -3.9, 0), col:Lerp(Color3.new(0, 0, 0), 0.35), o.material or M.Slate)
 	for i = 0, 2 do
 		Build.Box(m, Vector3.new(W + 8 - i * 3, 1.5, D + 8 - i * 3), cf * CFrame.new(0, 0.75 + i * 1.5, 0), col:Lerp(Color3.new(0, 0, 0), 0.25 - i * 0.05), o.material or M.Slate)
 	end

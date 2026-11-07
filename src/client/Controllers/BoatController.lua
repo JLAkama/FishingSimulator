@@ -2,12 +2,15 @@
 -- et règle les moteurs (vitesse horizontale + virage) selon Z/Q/S/D, W/A/S/D, flèches ou joystick.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Boats = require(Shared.Config.Boats)
 
 local UIKit = require(script.Parent.Parent.UI.UIKit)
+local Notifications = require(script.Parent.Parent.UI.Notifications)
+local Remotes = require(Shared.Remotes)
 
 local BoatController = {}
 
@@ -101,8 +104,51 @@ local function step(dt)
 	end
 end
 
+-- Appel du bateau depuis l'eau : bouton visible quand on nage + touche B
+local calling = false
+local function callBoat()
+	if calling then
+		return
+	end
+	calling = true
+	local ok, res = pcall(function()
+		return Remotes.Get("SpawnBoat"):InvokeServer()
+	end)
+	if ok and res and res.msg then
+		Notifications.Show(res.msg, res.ok and "success" or "error")
+	end
+	task.delay(1, function()
+		calling = false
+	end)
+end
+
+local function buildSwimButton(screenGui)
+	local button = UIKit.Button({
+		Name = "CallBoat",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -130),
+		Size = UDim2.fromOffset(280, 52),
+		Text = "🚤 Appeler mon bateau  [B]",
+		BackgroundColor3 = Color3.fromRGB(40, 110, 190),
+		Visible = false,
+		MaxText = 22,
+		Parent = screenGui,
+	}, callBoat)
+	RunService.RenderStepped:Connect(function()
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		button.Visible = humanoid ~= nil and humanoid:GetState() == Enum.HumanoidStateType.Swimming and not humanoid.SeatPart
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.B and button.Visible then
+			callBoat()
+		end
+	end)
+end
+
 function BoatController.Init(screenGui)
 	buildHud(screenGui)
+	buildSwimButton(screenGui)
 	RunService.Heartbeat:Connect(step)
 end
 

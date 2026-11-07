@@ -50,6 +50,26 @@ local function nearestPost(position)
 	return best
 end
 
+local waterParams = RaycastParams.new()
+waterParams.FilterType = Enum.RaycastFilterType.Include
+waterParams.FilterDescendantsInstances = { workspace.Terrain }
+waterParams.IgnoreWater = false
+
+-- Si le joueur est dans l'eau (ou juste à sa surface), renvoie un point d'apparition sous lui
+local function waterSpawn(root)
+	if root.Position.Y > Settings.SeaLevel + 3 then
+		return nil -- sur un ponton, un bateau ou la terre ferme
+	end
+	local hit = workspace:Raycast(root.Position + Vector3.new(0, 6, 0), Vector3.new(0, -20, 0), waterParams)
+	if not hit or hit.Material ~= Enum.Material.Water then
+		return nil
+	end
+	local look = root.CFrame.LookVector
+	local dir = Vector3.new(look.X, 0, look.Z)
+	dir = dir.Magnitude > 0.01 and dir.Unit or Vector3.new(0, 0, -1)
+	return { Spawn = Vector3.new(root.Position.X, Settings.SeaLevel, root.Position.Z), Dir = dir }
+end
+
 function BoatService.Spawn(player, post)
 	local data = DataService.Get(player)
 	local character = player.Character
@@ -58,9 +78,10 @@ function BoatService.Spawn(player, post)
 	if not data or not root or not humanoid or humanoid.Health <= 0 then
 		return { ok = false, msg = "Personnage introuvable" }
 	end
-	post = post or nearestPost(root.Position)
+	-- dans l'eau (en train de nager) : le bateau apparaît directement sous le joueur
+	post = post or waterSpawn(root) or nearestPost(root.Position)
 	if not post then
-		return { ok = false, msg = "Va sur un ponton avec un panneau 🚤 pour appeler ton bateau" }
+		return { ok = false, msg = "Nage dans l'eau ou va sur un ponton 🚤 pour appeler ton bateau" }
 	end
 	if lastSpawn[player] and os.clock() - lastSpawn[player] < COOLDOWN then
 		return { ok = false, msg = "Attends un peu..." }

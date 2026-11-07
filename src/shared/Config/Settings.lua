@@ -3,6 +3,7 @@ return {
 	SeaLevel = 0, -- hauteur de la surface de l'eau (Y)
 	LandTop = 8, -- hauteur du sol des îles
 	MapSize = 7200, -- taille de l'océan (carré, en studs)
+	BoundaryRadius = 3300, -- rayon de la chaîne de montagnes qui ferme la carte
 
 	InventoryCapacity = 150, -- nombre max de poissons dans le sac
 	SellRange = 40, -- distance max du vendeur pour vendre

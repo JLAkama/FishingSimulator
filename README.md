@@ -21,7 +21,7 @@ Le projet est organisé pour **[Rojo](https://rojo.space)** : tout le code Luau 
 | **Vente** | PNJ vendeur sur l'île centrale (vente à l'unité ou « Tout vendre ») |
 | **Rebirth** | Remet niveau / gold / cannes / appâts à zéro → +50 % gold, +10 % chance, +25 % dégâts par rebirth |
 | **Boutique Robux** | Boosts Chance ×2, Gold ×2, XP ×2 (15 min / 1 h), sac de gold, passes permanents (Chance ×2, Gold ×2, Grand Sac) |
-| **Bateaux** | 6 bateaux pilotables (Barque, Bateau de Pêche, Hors-bord, Voilier, Navire Pirate, Yacht de Luxe) achetés au **Chantier Naval** du port, appelés depuis les panneaux 🚤 des pontons (ou le bouton 🚤 Bateau). Conduite ZQSD / WASD / flèches / joystick, places passagers, sillage, on peut pêcher depuis le bateau |
+| **Bateaux** | 6 bateaux pilotables (Barque, Bateau de Pêche, Hors-bord, Voilier, Navire Pirate, Yacht de Luxe) achetés au **Chantier Naval** du port, appelés depuis les panneaux 🚤 des pontons ou **directement dans l'eau** (bouton « Appeler mon bateau » / touche **B** en nageant). Conduite ZQSD / WASD / flèches / joystick, places passagers, sillage, on peut pêcher depuis le bateau |
 | **Course** | Maintenir **Shift** (PC), bouton **Courir** (mobile) ou **L3** (manette) : vitesse 16 → 30, barre d'endurance ⚡ qui se vide et se recharge, champ de vision élargi et poussière sous les pieds. Réglages dans `Settings.Sprint` |
 | **Animations** | Poissons qui nagent (ondulation tête → queue) et attaquent (recul + morsure) : boss, poissons d'ambiance qui nagent et sautent hors de l'eau autour du joueur, poisson qui se débat quand on le pêche |
 | **Autres** | Index des poissons, voyage entre îles, sauvegarde DataStore, leaderboard |
@@ -38,7 +38,7 @@ Générée au lancement (`src/server/World/`), disposition fidèle à la *World 
    Île des Abysses (SO)                   Île Gobelin / Pirate (SE)
 ```
 
-- **Grand océan** de 7200 × 7200 studs : bouées qui balisent les routes, voiliers et barques au mouillage, serpents de mer, îlots rocheux avec palmiers
+- **Grand océan** de 7200 × 7200 studs, fermé par une **chaîne de montagnes** enneigées infranchissable (+ mur invisible) : bouées qui balisent les routes, voiliers et barques au mouillage, serpents de mer, îlots rocheux avec palmiers
 - **Île Principale** (rayon ~460 studs) : grande place pavée avec fontaine et statue du Premier Pêcheur, marché, 4 boutiques à colombages (enseignes, auvents rayés, fenêtres, cheminées, lanternes, décor par métier), Autel de Renaissance, village d'une quinzaine de maisons avec jardins, phare rouge et blanc sur un rocher au nord-est, 3 pontons de pêche, plages avec parasols
 - **Le Port** (sud-ouest) : bassin creusé avec quais en pierre, 2 longues jetées, grand navire amarré, barques, navires au large, capitainerie (voyage), entrepôt, grue, marchandises, filets qui sèchent, lampadaires
 - **Île de la Jungle** : falaise avec cascade et bassin, arbre géant, arche et temple en ruines moussus, arbres à lianes, fougères, lucioles
@@ -115,7 +115,7 @@ Style **low-poly Roblox à facettes** (planche « Reference 3D Roblox Low-Poly �
 ### Animations en jeu
 
 - **Boss** : le serveur ne déplace qu'une hitbox invisible ; chaque client calcule la même trajectoire (`BossPath`) et affiche le modèle qui **nage** en continu et joue l'**attaque** à chaque frappe de zone
-- **Poissons d'ambiance** (`AmbientFish`) : une douzaine de poissons de la zone nagent sous la surface autour du joueur et **sautent** hors de l'eau
+- **Poissons d'ambiance** (`AmbientFish`) : jusqu'à 34 poissons de la zone nagent sous la surface autour du joueur, souvent **en bancs**, et **sautent** hors de l'eau
 - **Prise** : le poisson pêché sort de l'eau en se débattant et mord dans le vide
 
 ---

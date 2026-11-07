@@ -710,7 +710,7 @@ end
 
 ---------------------------------------------------------------- OCÉAN
 function Landmarks.Ocean(zones, f, mapSize)
-	local half = mapSize / 2 - 150
+	local half = mapSize / 2 -- rayon jouable
 	local function nearIsland(p, margin)
 		for _, zone in pairs(zones) do
 			if zone.Center then
@@ -724,7 +724,9 @@ function Landmarks.Ocean(zones, f, mapSize)
 	end
 	local function randomSea(margin)
 		for _ = 1, 30 do
-			local p = Vector3.new(R(-half, half), SEA, R(-half, half))
+			-- position au hasard dans le disque jouable (à l'intérieur de la chaîne de montagnes)
+			local a, d = R(0, math.pi * 2), math.sqrt(R(0, 1)) * half
+			local p = Vector3.new(math.cos(a) * d, SEA, math.sin(a) * d)
 			if not nearIsland(p, margin) then
 				return p
 			end
